@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { profile } from "@/content/site";
-import { SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SHARE_DESCRIPTION } from "@/lib/seo";
+import { GOOGLE_SITE_VERIFICATION, SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SHARE_DESCRIPTION } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   publisher: profile.name,
   category: "technology",
   alternates: { canonical: "/" },
+  verification: { google: GOOGLE_SITE_VERIFICATION },
   robots: {
     index: true,
     follow: true,

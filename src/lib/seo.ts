@@ -8,6 +8,9 @@ export const SEO_TITLE = `${profile.name} — ${profile.role.join(" | ")}`;
 export const SEO_DESCRIPTION =
   "Yash Wardhan is a full-stack software engineer in Pune, India, building backend and AI systems with Python, Django, Node.js, Next.js, pgvector and RAG.";
 
+/** Google Search Console ownership check: rendered as <meta name="google-site-verification">. */
+export const GOOGLE_SITE_VERIFICATION = "hQzsna0g7HecpsliKheACcdqSOGRzXzY7eKei-d3rl4";
+
 /** Short line for link previews (LinkedIn, WhatsApp, X). */
 export const SHARE_DESCRIPTION = `${profile.role.join(" · ")}. ${profile.tagline}`;
 

@@ -374,7 +374,7 @@ export function mountHeroAuto(host: HTMLElement, state: HeroAutoState) {
     auto.rotation.x = pointer.y * 0.04 * (1 - straighten);
 
     // Then it pulls off, straight at you.
-    const go = smooth(0.25, 0.75, s);
+    const go = smooth(0.25, 0.58, s);
     auto.position.z = go * go * 7.4;
     const vz = (auto.position.z - prevZ) / Math.max(dt, 1e-3);
     prevZ = auto.position.z;

@@ -58,22 +58,22 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
       if (autoBox.current) {
         const c = smooth(0.05, 0.35, p);
         autoBox.current.style.setProperty("--hero-shift", String(c));
-        autoBox.current.style.opacity = String(1 - smooth(0.6, 0.74, p));
+        autoBox.current.style.opacity = String(1 - smooth(0.46, 0.58, p));
       }
-      const show = smooth(0.42, 0.56, p) * (1 - smooth(0.88, 0.98, p));
+      const show = smooth(0.52, 0.64, p) * (1 - smooth(0.9, 0.99, p));
       if (go.current) {
         go.current.style.opacity = String(show);
-        go.current.style.transform = `scale(${0.92 + smooth(0.42, 0.6, p) * 0.08})`;
+        go.current.style.transform = `scale(${0.92 + smooth(0.52, 0.7, p) * 0.08})`;
         go.current.style.visibility = show > 0.01 ? "visible" : "hidden";
       }
-      const route = smooth(0.55, 0.9, p);
+      const route = smooth(0.62, 0.92, p);
       if (fill.current) fill.current.style.transform = `scaleX(${route})`;
       if (rider.current) rider.current.style.left = `${route * 100}%`;
-      if (backdrop.current) backdrop.current.style.opacity = String(1 - smooth(0.62, 0.92, p));
+      if (backdrop.current) backdrop.current.style.opacity = String(1 - smooth(0.66, 0.92, p));
       // The ride panel and route bar stay out of the way until the map shows.
       root.dataset.hero = p < 0.86 ? "on" : "off";
       // One honk as the meter goes down.
-      if (p > 0.45 && !honked) {
+      if (p > 0.3 && !honked) {
         honked = true;
         honk();
       } else if (p < 0.2) honked = false;

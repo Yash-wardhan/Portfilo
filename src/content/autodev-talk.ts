@@ -19,7 +19,7 @@ export type HornMsg = { stop: string; text: string };
 export const HORN: Partial<Record<ChapterId, HornMsg>> = {
   about: {
     stop: "About",
-    text: `Bhaiya, pehla stop! Ye hain ${first}: ${profile.role[0]} + ${profile.role[1]}, MCA from D. Y. Patil, Akurdi. Passion? ${about.passions[0].title} aur ${about.passions[1].title.toLowerCase()}. Sapna: "${about.dream.text}"`,
+    text: `Bhaiya, pehla stop! Ye hain ${first}: ${profile.role[0]} + ${profile.role[1]}, MCA from D. Y. Patil, Akurdi. Passion? ${about.passions[0].title} aur ${about.passions[1].title}. Sapna: "${about.dream.text}"`,
   },
   experience: {
     stop: "Experience",

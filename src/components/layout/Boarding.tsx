@@ -8,9 +8,9 @@ import { AutoGlyph } from "@/components/ui/AutoGlyph";
 import type { BoardingState } from "./boarding-scene";
 
 /**
- * Opening screen: a cartoon developer drives an auto in 3D while the page
- * counts 0 → 100 as the map loads, offers litti chokha, then speeds off into
- * the site. The 3D is its own chunk; without WebGL a flat auto stands in.
+ * Opening screen: a full-bleed 3D Patna street where the developer drives a
+ * realistic auto, a passenger in the back, while the page counts 0 → 100 as
+ * the map loads; offers litti chokha, then pulls away into the site. The 3D is its own chunk; without WebGL a flat auto stands in.
  * On the real map the count is real: the map flies through the whole ride
  * behind this screen (see warmUp in RealMap.tsx) and reports how far it got,
  * so the ride scrolls smoothly afterwards. Other worlds ease towards 90 and
@@ -111,69 +111,77 @@ export function Boarding() {
   const go = phase === "go";
 
   return (
-    <div role="status" aria-label="Loading the ride" data-phase={phase} className="boarding fixed inset-0 z-[60] flex flex-col bg-ink text-paper">
+    <div role="status" aria-label="Loading the ride" data-phase={phase} className="boarding fixed inset-0 z-[60] overflow-hidden bg-ink text-paper">
       <noscript>
         <style>{".boarding{display:none!important}"}</style>
       </noscript>
 
-      <div className="flex items-start justify-between p-4 sm:p-5 md:p-8">
-        <p className="leading-none">
-          <span className="text-sm font-medium uppercase tracking-[0.14em]">{profile.name.split(" ")[0]}</span>{" "}
-          <span className="font-serif text-xl italic">{profile.name.split(" ").slice(1).join(" ")}</span>
-          <span className="mt-2 block font-mono text-[0.58rem] uppercase tracking-[0.16em] text-mute sm:text-[0.62rem] sm:tracking-[0.18em]">Auto-wala developer · Patna → Pune</span>
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            skip.current = true;
-          }}
-          className="shrink-0 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-mute underline-offset-4 hover:text-paper hover:underline"
-        >
-          Skip
-        </button>
+      {/* The 3D street, full-bleed. */}
+      <div ref={stage} aria-hidden className="absolute inset-0">
+        {three === "off" && (
+          <div className="boarding-auto absolute inset-0 flex items-center justify-center md:justify-end md:pr-[14vw]">
+            <AutoGlyph className="h-28 w-40 sm:h-36 sm:w-52" />
+          </div>
+        )}
       </div>
+      {/* A wash behind the words so they read over the scene. */}
+      <div aria-hidden className="boarding-wash pointer-events-none absolute inset-0" />
 
-      <div className="flex flex-1 flex-col items-center justify-center px-4 sm:px-6">
-        {/* The driver's offer. */}
-        <div key={phase} className="boarding-bubble relative max-w-md rounded-3xl bg-paper px-4 pb-3 pt-2.5 text-center text-ink sm:px-6 sm:pb-4 sm:pt-3.5">
-          <p className="font-mono text-[0.54rem] uppercase tracking-[0.16em] text-ink/55 sm:text-[0.58rem] sm:tracking-[0.18em]">Dev bhaiya · Auto-wala developer</p>
-          <p className="mt-1 font-serif text-xl italic leading-tight sm:mt-1.5 sm:text-2xl md:text-3xl">
-            {go ? "Chalo! Baithiye, bhaiya." : "Bhaiya, litti chokha khaane chaloge?"}
+      <div className="relative flex h-full flex-col">
+        <div className="flex items-start justify-between p-4 sm:p-5 md:p-8 lg:px-14">
+          <p className="leading-none">
+            <span className="text-sm font-medium uppercase tracking-[0.14em]">{profile.name.split(" ")[0]}</span>{" "}
+            <span className="font-serif text-xl italic">{profile.name.split(" ").slice(1).join(" ")}</span>
+            <span className="mt-2 block font-mono text-[0.58rem] uppercase tracking-[0.16em] text-paper/60 sm:text-[0.62rem] sm:tracking-[0.18em]">Auto-wala developer · Patna → Pune</span>
           </p>
-          <p className="mt-1 text-xs text-ink/65 sm:mt-1.5 sm:text-sm">{go ? "Let's go. Hold the rail!" : "Fancy some litti chokha? Hop in, I'll show you my code on the way."}</p>
+          <button
+            type="button"
+            onClick={() => {
+              skip.current = true;
+            }}
+            className="shrink-0 rounded-full bg-paper/10 px-3 py-1.5 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-paper backdrop-blur-sm transition-colors hover:bg-paper hover:text-ink"
+          >
+            Skip
+          </button>
         </div>
 
-        {/* The 3D driver. */}
-        <div ref={stage} className="boarding-stage relative -mt-2 h-[30svh] min-h-[160px] w-full sm:h-[38svh] md:h-[44svh] md:min-h-[260px]">
-          {three === "off" && (
-            <div className="boarding-auto absolute inset-0 flex items-center justify-center">
-              <AutoGlyph className="h-24 w-36 sm:h-28 sm:w-40" />
+        <div className="flex flex-1 items-end px-4 pb-5 sm:px-6 sm:pb-8 md:items-center md:px-8 md:pb-0 lg:px-14">
+          <div className="w-full max-w-xl">
+            {/* The driver's offer. */}
+            <div key={phase} className="boarding-line">
+              <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-paper/60 sm:text-[0.64rem]">Dev bhaiya · Auto-wala developer</p>
+              <p className="mt-2 font-serif text-[clamp(2rem,6vw,4.6rem)] italic leading-[0.98] tracking-[-0.01em] sm:mt-3">
+                {go ? "Chalo! Baithiye, bhaiya." : "Bhaiya, litti chokha khaane chaloge?"}
+              </p>
+              <p className="mt-2 max-w-md text-sm text-paper/70 sm:mt-3 sm:text-base">
+                {go ? "Let's go. Hold the rail!" : "Fancy some litti chokha? Hop in, I'll show you my code on the way."}
+              </p>
             </div>
-          )}
-        </div>
 
-        <div className="relative w-full max-w-2xl">
-          <div className="relative h-1 overflow-hidden rounded-full bg-paper/10">
-            <span ref={fill} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
-          </div>
-          <div className="mt-2.5 flex justify-between gap-2 font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:mt-3 sm:text-[0.62rem] sm:tracking-[0.18em]">
-            <span>Bihar Museum</span>
-            <span>Litti chokha</span>
-            <span>Pune</span>
+            {/* Trip meter: the load, as the ride from Patna. */}
+            <div className="mt-6 sm:mt-9">
+              <div className="flex items-end justify-between gap-4">
+                <p className="max-w-[15rem] font-mono text-[0.56rem] uppercase leading-relaxed tracking-[0.15em] text-paper/60 sm:max-w-[20rem] sm:text-[0.62rem] sm:tracking-[0.18em]">
+                  <span ref={where}>Loading the ride: satellite, streets, 3D buildings… and litti.</span>
+                </p>
+                <p className="shrink-0 font-serif leading-none">
+                  <span ref={count} className="text-5xl tabular-nums sm:text-6xl md:text-7xl">
+                    000
+                  </span>
+                  <span className="ml-1 align-top font-mono text-xs text-paper/60 sm:text-sm">%</span>
+                </p>
+              </div>
+              <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-paper/15">
+                <span ref={fill} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
+              </div>
+              <div className="mt-2.5 flex justify-between gap-2 font-mono text-[0.56rem] uppercase tracking-[0.14em] text-paper/60 sm:mt-3 sm:text-[0.62rem] sm:tracking-[0.18em]">
+                <span>Bihar Museum</span>
+                <span>Litti chokha</span>
+                <span>Pune</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="flex items-end justify-between gap-3 p-4 sm:p-5 md:p-8">
-        <p className="max-w-[12rem] font-mono text-[0.56rem] uppercase leading-relaxed tracking-[0.15em] text-mute sm:max-w-[16rem] sm:text-[0.62rem] sm:tracking-[0.18em]">
-          <span ref={where}>Loading the ride: satellite, streets, 3D buildings… and litti.</span>
-        </p>
-        <p className="shrink-0 font-serif leading-none">
-          <span ref={count} className="text-5xl tabular-nums sm:text-7xl md:text-9xl">
-            000
-          </span>
-          <span className="ml-1 align-top font-mono text-xs text-mute sm:text-sm">%</span>
-        </p>
       </div>
     </div>
   );

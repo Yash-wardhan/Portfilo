@@ -11,6 +11,8 @@ import {
   type ExpressionSpecification,
   type GeoJSONSource,
   type LayerSpecification,
+  type CalculateTileZoomFunction,
+  type Source,
   type StyleSpecification,
   type VectorTileSource,
 } from "maplibre-gl";
@@ -55,6 +57,11 @@ setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 const ACCENT = "#d8643c";
 const SATELLITE_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+/**
+ * Deepest imagery fetched. Every stop (zoom 17.4 at most) draws z18 tiles anyway; z19 was only
+ * reached close in at the snack breaks, and while driving it multiplied the tiles fetched by up to 4.
+ */
+const SATELLITE_MAX = 18;
 /** Bump with VERSION in public/map-sw.js: a new cache means the ride has to be fetched again. */
 const MAP_CACHE_VERSION = "v1";
 /** Education: D. Y. Patil, Akurdi. */
@@ -75,6 +82,8 @@ function style(lowPower: boolean): StyleSpecification {
   return {
     version: 8,
     projection: { type: "mercator" },
+    // Paint changes (time of day, campus glow) come every few frames already; no 300 ms tweens on top.
+    transition: { duration: 0, delay: 0 },
     sky: {
       "sky-color": "#f2d9c4",
       "horizon-color": "#f6e6d4",
@@ -88,7 +97,7 @@ function style(lowPower: boolean): StyleSpecification {
         type: "raster",
         tiles: [SATELLITE_TILES],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: SATELLITE_MAX,
       },
       omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       route: { type: "geojson", data: EMPTY },
@@ -646,6 +655,25 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       );
     };
 
+    /**
+     * Imagery one zoom level coarser while the ride is scrolling (a quarter of the tiles to
+     * fetch, decode and upload, and the motion hides the difference), full detail again as
+     * soon as it slows down. MapLibre's own level-of-detail curve, shifted by one level.
+     */
+    const LOD = [9.314, 3] as const; // MapLibre's defaults
+    let sharpZoom: CalculateTileZoomFunction | undefined;
+    let coarse = false;
+    const setCoarse = (on: boolean) => {
+      if (on === coarse || !sharpZoom) return;
+      coarse = on;
+      const sat = map.getSource<Source>("satellite");
+      if (!sat) return;
+      if (on) {
+        const sharp = sharpZoom;
+        sat.calculateTileZoom = (...a) => sharp(...a) - 1;
+      } else map.setSourceTileLodParams(LOD[0], LOD[1], "satellite"); // and reloads the view in full detail
+    };
+
     /** While the opening screen preloads the ride, the camera belongs to warmUp, not tick. */
     let warming = false;
 
@@ -814,7 +842,7 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       const omt = map.getSource("omt") as VectorTileSource | undefined;
       const templates: TileTemplates = {
         raster: SATELLITE_TILES,
-        rasterMax: 19,
+        rasterMax: SATELLITE_MAX,
         vector: omt?.tiles?.[0] ?? null,
         vectorMax: omt?.maxzoom ?? 14,
       };
@@ -876,8 +904,15 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       if (settled) {
         cam.trip = sceneStore.trip;
         updateDone(i, j, s, true);
+        setCoarse(false);
+        prefetch?.resume();
         return;
       }
+      const gap = Math.abs(sceneStore.trip - cam.trip);
+      if (gap > 0.004) setCoarse(true);
+      else if (gap < 0.0008) setCoarse(false);
+      // While the camera moves, the tiles on screen get the whole connection.
+      prefetch?.pause();
 
       raf = requestAnimationFrame(tick);
       lastPtrX = sceneStore.pointerX;
@@ -959,7 +994,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       updateDone(i, j, s, false);
 
       // Time of day: restyle only when it has visibly changed.
-      const lookKey = lowPower ? String(Math.round(sky.h * 4)) : sky.h.toFixed(2);
+      // Steps of 15 ride-minutes on phones, 3 on desktop: too small to see, but not every frame.
+      const lookKey = String(Math.round(sky.h * (lowPower ? 4 : 20)));
       if (lookKey !== lastLook) {
         lastLook = lookKey;
         map.setSky({
@@ -983,8 +1019,11 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           position: [1.2, 90 + ((sky.h - 6) / 13) * 180, 40 + sky.night * 20],
         });
         if (tint.current) {
+          const a = lowPower ? sky.tintA * 0.55 : sky.tintA;
           tint.current.style.backgroundColor = sky.tint;
-          tint.current.style.opacity = String(lowPower ? sky.tintA * 0.55 : sky.tintA);
+          tint.current.style.opacity = String(a);
+          // A clear midday tint still costs a full-screen blend every frame: drop it from the page.
+          tint.current.style.display = a < 0.004 ? "none" : "";
         }
       }
       map.triggerRepaint();
@@ -996,6 +1035,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
         .then((data) => {
           if (disposed) return;
           ride = prepare(data);
+          map.setSourceTileLodParams(LOD[0], LOD[1], "satellite");
+          sharpZoom = map.getSource<Source>("satellite")?.calculateTileZoom;
           (map.getSource("route") as GeoJSONSource).setData(
             segments(ride, "drive"),
           );

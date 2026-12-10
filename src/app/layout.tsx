@@ -1,18 +1,46 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { profile } from "@/content/site";
+import { SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SHARE_DESCRIPTION } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
-const description = `${profile.role.join(" and ")}. ${profile.tagline}`;
+const [firstName, ...rest] = profile.name.split(" ");
 
 export const metadata: Metadata = {
-  title: `${profile.name} — ${profile.role.join(" | ")}`,
-  description,
-  openGraph: { title: profile.name, description, type: "website" },
+  // Makes every URL below (canonical, share image) absolute.
+  metadataBase: new URL(SITE_URL),
+  title: { default: SEO_TITLE, template: `%s — ${profile.name}` },
+  description: SEO_DESCRIPTION,
+  keywords: SEO_KEYWORDS,
+  applicationName: profile.name,
+  authors: [{ name: profile.name, url: SITE_URL }],
+  creator: profile.name,
+  publisher: profile.name,
+  category: "technology",
+  alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  // The share image itself comes from app/opengraph-image.tsx.
+  openGraph: {
+    type: "profile",
+    url: "/",
+    siteName: profile.name,
+    title: SEO_TITLE,
+    description: SHARE_DESCRIPTION,
+    locale: "en_IN",
+    firstName,
+    lastName: rest.join(" "),
+    username: profile.github.url.split("/").pop(),
+  },
+  twitter: { card: "summary_large_image", title: SEO_TITLE, description: SHARE_DESCRIPTION },
 };
 
 export const viewport: Viewport = { themeColor: "#f6f1e6", colorScheme: "light" };

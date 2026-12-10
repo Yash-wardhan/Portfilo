@@ -67,9 +67,11 @@ export function createPrefetcher(opts: { concurrency: number; onDrained?: () => 
   let running = 0;
   let failed = 0;
   let stopped = false;
+  let paused = false;
+  let resumeTimer = 0;
 
   const pump = () => {
-    while (!stopped && running < opts.concurrency && queue.length) {
+    while (!stopped && !paused && running < opts.concurrency && queue.length) {
       const url = queue.shift()!;
       running++;
       fetch(url, { signal: ctrl.signal, priority: "low" } as RequestInit)
@@ -83,7 +85,7 @@ export function createPrefetcher(opts: { concurrency: number; onDrained?: () => 
         })
         .finally(() => {
           running--;
-          if (!stopped && running === 0 && queue.length === 0) opts.onDrained?.();
+          if (!stopped && !paused && running === 0 && queue.length === 0) opts.onDrained?.();
           pump();
         });
     }
@@ -99,11 +101,27 @@ export function createPrefetcher(opts: { concurrency: number; onDrained?: () => 
       }
       pump();
     },
+    /** Hold back new requests (ones in flight finish), e.g. while the map is moving. */
+    pause() {
+      window.clearTimeout(resumeTimer);
+      resumeTimer = 0;
+      paused = true;
+    },
+    /** Carry on, once the map has been still for a moment and its own tiles are in. */
+    resume(afterMs = 800) {
+      if (!paused || resumeTimer) return;
+      resumeTimer = window.setTimeout(() => {
+        resumeTimer = 0;
+        paused = false;
+        pump();
+      }, afterMs);
+    },
     /** Requests that failed so far. */
     get failed() {
       return failed;
     },
     dispose() {
+      window.clearTimeout(resumeTimer);
       stopped = true;
       queue.length = 0;
       ctrl.abort();

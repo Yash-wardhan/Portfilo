@@ -16,10 +16,16 @@ import { Architecture } from "@/components/sections/Architecture";
 import { Education } from "@/components/sections/Education";
 import { Contact } from "@/components/sections/Contact";
 import { Closing } from "@/components/sections/Closing";
+import { structuredData } from "@/lib/seo";
 
 export default function Home() {
   return (
     <Providers>
+      {/* Structured data for search engines: who this page is about. "<" escaped so text can't close the tag. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }}
+      />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-paper focus:px-4 focus:py-2 focus:text-sm focus:text-ink"

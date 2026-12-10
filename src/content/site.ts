@@ -15,7 +15,7 @@ export const profile = {
   closingLine: "Building software. Engineering intelligence.",
   email: "yashwdan@gmail.com",
   github: { label: "github.com/Yash-wardhan", url: "https://github.com/Yash-wardhan" },
-  portfolio: { label: "yashwardhan.netlify.app", url: "https://yashwardhan.netlify.app" },
+  portfolio: { label: "yashwadan.vercel.app", url: "https://yashwdan.vercel.app" },
   /** Add the verified profile URL to show LinkedIn in Contact and Closing. */
   linkedin: null as string | null,
   location: "India",

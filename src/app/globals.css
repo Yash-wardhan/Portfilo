@@ -1,26 +1,872 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Light editorial theme. Token names are kept from the dark theme: ink is the page, paper is the text. */
+  --color-ink: #f6f1e6;
+  --color-graphite: #ece4d4;
+  --color-paper: #1f1c19;
+  --color-mute: #6d655b;
+  --color-accent: #b54a24;
+  --color-silver: #3f3a34;
+  --color-line: rgb(31 28 25 / 0.13);
+  --color-auto: #f2c14a;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  background: var(--color-ink);
+  color-scheme: light;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(242 193 74 / 0.55);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.shell {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* A stop card: paper floating over the town. */
+.card {
+  position: relative;
+  border: 1px solid rgb(31 28 25 / 0.14);
+  border-radius: 1.5rem;
+  background: rgb(251 248 241 / 0.9);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.7) inset,
+    0 40px 80px -40px rgb(70 45 20 / 0.45),
+    0 10px 24px -16px rgb(70 45 20 / 0.3);
+  padding: 2.75rem 1.25rem 1.75rem;
+}
+@media (min-width: 768px) {
+  .card {
+    padding: 3.25rem 2.75rem 2.5rem;
+  }
+}
+
+/* Soft paper wash behind the hero copy so it reads over the sunrise. */
+.hero-wash {
+  background: radial-gradient(ellipse 60% 70% at 18% 55%, rgb(246 241 230 / 0.92) 0%, rgb(246 241 230 / 0.55) 55%, rgb(246 241 230 / 0) 100%);
+}
+@media (max-width: 767px) {
+  .hero-wash {
+    background: linear-gradient(0deg, rgb(246 241 230 / 0.95) 0%, rgb(246 241 230 / 0.75) 60%, rgb(246 241 230 / 0) 100%);
+  }
+}
+
+/* Light glassy pill used by the header nav and the route bar. */
+.pill {
+  border: 1px solid rgb(31 28 25 / 0.12);
+  background: rgb(251 248 241 / 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px -18px rgb(70 45 20 / 0.45);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+/* Static backdrop shown until (or instead of) the WebGL scene. */
+.fallback-backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgb(31 28 25 / 0.04) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, rgb(31 28 25 / 0.04) 0 1px, transparent 1px 96px),
+    linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 100%);
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-anim {
+    animation: none !important;
+  }
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes ping-dot {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Numbered stop pins on the real map (MapLibre markers). */
+.ride-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.ride-pin span {
+  display: flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #25211e;
+  border-radius: 9999px;
+  background: #fbf8f2;
+  color: #25211e;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.5);
+  transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+}
+.ride-pin::after {
+  content: "";
+  height: 2.25rem;
+  width: 2px;
+  background: #25211e;
+}
+.ride-pin[data-active] span {
+  transform: scale(1.25);
+  background: #d8643c;
+  color: #fbf8f2;
+}
+
+/* ---------- Ride panel (top right): the auto's live state ---------- */
+.hud-stage {
+  background: linear-gradient(180deg, #f6ead6 0%, #efe0c8 72%, #dccbb0 72%);
+  transition: background 0.5s ease;
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-stage {
+  background: linear-gradient(180deg, #7fa9d1 0%, #cfe1ee 100%);
+}
+.hud-road {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 7px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgb(37 33 30 / 0.45) 0 8px, transparent 8px 16px);
+  transition: opacity 0.4s;
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-road {
+  opacity: 0;
+}
+.hud-clouds {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(14px 6px at 20% 30%, rgb(255 255 255 / 0.9), transparent 70%),
+    radial-gradient(18px 7px at 70% 65%, rgb(255 255 255 / 0.85), transparent 70%),
+    radial-gradient(12px 5px at 110% 20%, rgb(255 255 255 / 0.8), transparent 70%);
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-stage .hud-clouds {
+  opacity: 1;
+}
+.ride-hud[data-state="fly"] .hud-clouds,
+.hud-sky .hud-clouds {
+  animation: hud-clouds 3s linear infinite;
+}
+.hud-sky {
+  background: linear-gradient(180deg, #6f9cc8 0%, #b8d3e8 100%);
+}
+.hud-sky .hud-clouds {
+  opacity: 1;
+}
+.hud-auto,
+.hud-plane {
+  transition:
+    opacity 0.45s ease,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hud-plane {
+  opacity: 0;
+  transform: translate(-40%, 20%);
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-auto {
+  opacity: 0;
+  transform: translateX(45%);
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-plane {
+  opacity: 1;
+  transform: none;
+}
+.ride-hud[data-state="fly"] .hud-plane {
+  animation: hud-float 2.4s ease-in-out infinite;
+}
+.hud-speed {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ride-hud[data-state="drive"] .hud-road {
+  animation: hud-road 0.45s linear infinite;
+}
+.ride-hud[data-state="drive"] .hud-speed {
+  opacity: 0.6;
+  animation: hud-speed 0.45s linear infinite;
+}
+.ride-hud[data-state="drive"] .hud-body {
+  animation: hud-bob 0.32s ease-in-out infinite;
+}
+.ride-hud[data-state="drive"] .hud-wheel {
+  animation: hud-spin 0.42s linear infinite;
+}
+/* Parked with the engine running: a faint idle shake. */
+.ride-hud:is([data-state="park"], [data-state="start"], [data-state="talk"]) .hud-body {
+  animation: hud-idle 0.16s steps(2) infinite;
+}
+.hud-dot {
+  background: var(--color-auto);
+}
+.hud-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+}
+.ride-hud[data-state="drive"] .hud-dot {
+  background: #3f9b5a;
+}
+.ride-hud:is([data-state="board"], [data-state="fly"], [data-state="land"]) .hud-dot {
+  background: #4f86c6;
+}
+.ride-hud:is([data-state="drive"], [data-state="fly"], [data-state="start"], [data-state="talk"]) .hud-dot::after {
+  animation: ping-dot 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.hud-in {
+  animation: caption-in 0.45s ease both;
+}
+.hud-bubble {
+  transform-origin: 2rem 0;
+  animation: hud-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+/* Tail pointing up at the auto. */
+.hud-bubble::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 2.6rem;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--color-paper);
+}
+@keyframes hud-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+}
+@keyframes hud-road {
+  to {
+    background-position-x: -16px;
+  }
+}
+@keyframes hud-speed {
+  from {
+    transform: translateX(6px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(-6px);
+    opacity: 0;
+  }
+}
+@keyframes hud-bob {
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+@keyframes hud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hud-idle {
+  to {
+    transform: translateY(0.7px);
+  }
+}
+@keyframes hud-float {
+  50% {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+}
+@keyframes hud-clouds {
+  to {
+    background-position-x: -200%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-hud *,
+  .ride-hud *::before,
+  .ride-hud *::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- Snack break: food in the ride panel, and the stall on the map ---------- */
+.hud-food {
+  opacity: 0;
+  transform: translateY(30%) scale(0.8);
+  transition:
+    opacity 0.45s ease,
+    transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.ride-hud[data-state="break"] .hud-stage {
+  background: radial-gradient(circle at 50% 120%, #f2b36a 0%, #e7894f 55%, #b5532b 100%);
+}
+.ride-hud[data-state="break"] .hud-auto {
+  opacity: 0;
+  transform: translateX(-45%);
+}
+.ride-hud[data-state="break"] .hud-road {
+  opacity: 0;
+}
+.ride-hud[data-state="break"] .hud-food {
+  opacity: 1;
+  transform: none;
+}
+.hud-steam path {
+  opacity: 0;
+}
+.ride-hud[data-state="break"] .hud-steam path {
+  animation: hud-steam 1.8s ease-out infinite;
+}
+.ride-hud[data-state="break"] .hud-steam path:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.ride-hud[data-state="break"] .hud-steam path:nth-child(3) {
+  animation-delay: 1.2s;
+}
+.ride-hud[data-state="break"] .hud-dot {
+  background: var(--color-accent);
+}
+.ride-hud[data-state="break"] .hud-dot::after {
+  animation: ping-dot 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes hud-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.ride-food {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.ride-food-tag {
+  border: 2px solid #25211e;
+  border-radius: 0.6rem;
+  background: #f2c14a;
+  padding: 0.2rem 0.55rem;
+  color: #25211e;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.5);
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.ride-food::after {
+  content: "";
+  height: 1.4rem;
+  width: 2px;
+  background: #25211e;
+}
+.ride-food-steam {
+  display: flex;
+  gap: 5px;
+  height: 14px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ride-food-steam i {
+  width: 3px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #fbf8f1;
+}
+.ride-food[data-active] .ride-food-tag {
+  transform: scale(1.18);
+}
+.ride-food[data-active] .ride-food-steam {
+  opacity: 1;
+}
+.ride-food[data-active] .ride-food-steam i {
+  animation: hud-steam 1.6s ease-out infinite;
+}
+.ride-food[data-active] .ride-food-steam i:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.ride-food[data-active] .ride-food-steam i:nth-child(3) {
+  animation-delay: 1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-food * {
+    animation: none !important;
+  }
+}
+
+/* ---------- Nav: the auto drives to the active item ---------- */
+.nav-rider {
+  transition:
+    transform 0.75s cubic-bezier(0.65, 0, 0.35, 1),
+    width 0.75s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.3s;
+}
+.nav-rider-auto {
+  transition: transform 0.25s;
+}
+.nav-rider[data-dir="left"] .nav-rider-auto {
+  transform: translateY(-50%) scaleX(-1);
+}
+.nav-rider[data-moving] .glyph-wheel {
+  animation: hud-spin 0.35s linear infinite;
+}
+.nav-rider[data-moving] .glyph-body {
+  animation: hud-bob 0.25s ease-in-out infinite;
+}
+/* Parked: engine idling. */
+.nav-rider:not([data-moving]) .glyph-body {
+  animation: hud-idle 0.16s steps(2) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-rider,
+  .nav-rider * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- Opening screen: the auto-wala counts 0 → 100, then drives you in ---------- */
+.boarding {
+  background:
+    repeating-linear-gradient(90deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
+    linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 70%);
+  transition: transform 0.95s cubic-bezier(0.7, 0, 0.2, 1) 0.95s;
+}
+.boarding[data-phase="go"] {
+  transform: translateY(-100%);
+}
+.boarding-bubble {
+  transform-origin: 50% 100%;
+  animation: hud-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+/* Tail pointing down at the auto. */
+.boarding-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  translate: -50% 0;
+  border: 9px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--color-paper);
+}
+.boarding-auto .glyph-wheel {
+  animation: hud-spin 0.4s linear infinite;
+}
+.boarding-auto .glyph-body {
+  animation: hud-bob 0.3s ease-in-out infinite;
+}
+.boarding[data-phase="go"] .boarding-auto {
+  transform: translateX(70vw);
+  transition: transform 0.9s cubic-bezier(0.55, 0, 0.75, 0);
+}
+.boarding-dashes {
+  background: repeating-linear-gradient(90deg, rgb(31 28 25 / 0.35) 0 8px, transparent 8px 16px);
+  animation: hud-road 0.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boarding,
+  .boarding * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .boarding[data-phase="go"] {
+    transform: none;
+    opacity: 0;
+  }
+}
+/* The 3D road fades into the page at the edges instead of ending in a box. */
+.boarding-stage {
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.ride-college .ride-food-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #fbf8f1;
+}
+.ride-college[data-active] .ride-food-tag {
+  background: #f2c14a;
+}
+.ride-hud[data-food="college"][data-state="break"] .hud-stage {
+  background: radial-gradient(circle at 50% 120%, #8f97e8 0%, #5b5bd6 55%, #3b3f7a 100%);
+}
+.ride-hud[data-food="college"] .hud-steam { display: none; }
+
+/* ---------- WhatsApp-style chat above the auto at a stall ---------- */
+.ride-chat {
+  z-index: 5; /* above the stall tag and the pins */
+  display: flex;
+  width: 15.5rem;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+.ride-chat[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.chat-msg {
+  position: relative;
+  max-width: 86%;
+  border-radius: 10px;
+  padding: 5px 8px 4px;
+  color: #111b21;
+  font-size: 13px;
+  line-height: 1.32;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.15),
+    0 10px 20px -10px rgb(0 0 0 / 0.55);
+  animation: chat-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.chat-msg:not(:last-child) {
+  animation: none;
+}
+.chat-out {
+  align-self: flex-end;
+  border-top-right-radius: 2px;
+  background: #d9fdd3;
+  transform-origin: 100% 100%;
+}
+.chat-in {
+  align-self: flex-start;
+  border-top-left-radius: 2px;
+  background: #ffffff;
+  transform-origin: 0 100%;
+}
+.chat-msg b {
+  display: block;
+  color: #d8643c;
+  font-size: 11px;
+  font-weight: 600;
+}
+.chat-msg i {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 6px 0 -2px 10px;
+  color: #667781;
+  font-size: 10px;
+  font-style: normal;
+}
+.chat-typing span {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.chat-typing u {
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: #8696a0;
+  animation: chat-dot 1s ease-in-out infinite;
+}
+.chat-typing u:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chat-typing u:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes chat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ride-chat,
+  .ride-chat * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Hero: me on the left, the 3D auto on the right ---------- */
+.hero-backdrop {
+  background:
+    radial-gradient(circle at 74% 46%, rgb(242 193 74 / 0.42) 0, rgb(242 193 74 / 0.16) 22%, rgb(242 193 74 / 0) 42%),
+    repeating-linear-gradient(90deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
+    linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 72%);
+}
+@media (max-width: 767px) {
+  .hero-backdrop {
+    background:
+      radial-gradient(circle at 50% 26%, rgb(242 193 74 / 0.42) 0, rgb(242 193 74 / 0) 40%),
+      linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 60%);
+  }
+}
+/* As the auto turns to face you, it slides to the middle of the screen. */
+@media (min-width: 768px) {
+  .hero-auto {
+    transform: translate3d(calc(var(--hero-shift, 0) * -52%), 0, 0);
+  }
+}
+.hero-peep {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  z-index: 2;
+  translate: -50% 0;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: var(--color-auto);
+  padding: 0.45rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-paper);
+  box-shadow: 0 14px 30px -14px rgb(70 45 20 / 0.7);
+  animation: hero-peep 1.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes hero-peep {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6) rotate(-6deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08) rotate(3deg);
+  }
+  30%,
+  45% {
+    transform: scale(1) rotate(-2deg);
+  }
+  38% {
+    transform: scale(1.04) rotate(2deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.96);
+  }
+}
+.hero-honk {
+  animation: hud-pop 0.5s 1.2s both;
+}
+
+/* A reply bubble from AutoDev, as if just generated. */
+.ai-bubble {
+  position: relative;
+  border: 1px solid rgb(31 28 25 / 0.1);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.35rem;
+  background: rgb(255 253 248 / 0.92);
+  padding: 0.85rem 1.1rem 1rem;
+  box-shadow: 0 24px 50px -30px rgb(70 45 20 / 0.6);
+}
+.ai-dots {
+  display: inline-flex;
+  gap: 0.3rem;
+  padding-block: 0.45rem;
+  transition: opacity 0.3s;
+}
+.ai-dots i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: var(--color-mute);
+  animation: chat-dot 1s ease-in-out infinite;
+}
+.ai-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ai-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.ai-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  border-radius: 1px;
+  background: var(--color-accent);
+  animation: ai-caret 0.8s steps(1) infinite;
+}
+@keyframes ai-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- AutoDev AI: horn messages at each stop ---------- */
+.autodev-panel {
+  border: 1px solid rgb(31 28 25 / 0.12);
+  background: rgb(251 248 241 / 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 24px 50px -24px rgb(70 45 20 / 0.6);
+  animation: hud-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  transform-origin: 0 100%;
+}
+.autodev-bubble {
+  background: #fff;
+  border: 1px solid rgb(31 28 25 / 0.08);
+}
+.autodev-msg {
+  animation: chat-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  transition: opacity 0.3s;
+}
+.autodev-avatar {
+  animation: autodev-shake 0.6s ease-in-out;
+}
+.autodev-horn {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  animation: autodev-shake 0.6s ease-in-out 2;
+}
+@keyframes autodev-shake {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  20% {
+    transform: rotate(-12deg) scale(1.12);
+  }
+  40% {
+    transform: rotate(10deg) scale(1.12);
+  }
+  60% {
+    transform: rotate(-8deg) scale(1.06);
+  }
+  80% {
+    transform: rotate(5deg);
+  }
+}
+
+/* While the hero is pinned, the ride panels wait off stage. */
+.hero-hide {
+  transition:
+    opacity 0.4s ease,
+    visibility 0.4s;
+}
+html[data-hero="on"] .hero-hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-peep,
+  .hero-honk,
+  .ai-dots i,
+  .ai-caret,
+  .autodev-panel,
+  .autodev-msg,
+  .autodev-avatar,
+  .autodev-horn {
+    animation: none !important;
+  }
 }

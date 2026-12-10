@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# downloaded map source data (rebuild with npm run map:patna)
+/.cache
+
+# copied from node_modules by scripts/copy-maplibre-worker.mjs
+/public/vendor

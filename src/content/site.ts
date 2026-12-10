@@ -97,7 +97,7 @@ export const experience: Role[] = [
     company: "Progreva",
     status: "Current",
     title: "Software Engineer", // CONFIRM: exact title
-    period: "October 2025 - Present", // CONFIRM: start date
+    period: "April 2025 - Present", // CONFIRM: start date
     location: "Pune",
     // CONFIRM: drafted from the brief.
     summary:
@@ -118,7 +118,7 @@ export const experience: Role[] = [
     company: "Hats Off Digital, Pune ",
     status: "Internship",
     title: "Intern Software Engineer", // CONFIRM: exact title
-    period: "October 2025 - March 2025", // CONFIRM: start date
+    period: "October 2024 - March 2025", // CONFIRM: start date
     location: "Pune",
     // CONFIRM: drafted from the brief.
     summary:

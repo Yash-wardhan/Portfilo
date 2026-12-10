@@ -24,7 +24,7 @@ export function Section({ id, title, lede, children }: Props) {
   const i = chapterIndex(id);
   const n = String(i).padStart(2, "0");
   return (
-    <section id={id} data-chapter aria-labelledby={`${id}-title`} className="relative pt-[18svh]">
+    <section id={id} data-chapter aria-labelledby={`${id}-title`} className="relative pt-[12svh] md:pt-[18svh]">
       <div className="shell">
         <Reveal className={PLACE[CHAPTERS[i].side]}>
           <article className="card">
@@ -42,12 +42,12 @@ export function Section({ id, title, lede, children }: Props) {
             </p>
             <h2
               id={`${id}-title`}
-              className="mt-4 max-w-3xl font-serif text-4xl leading-[1.02] tracking-tight text-balance sm:text-5xl lg:text-6xl"
+              className="mt-4 max-w-3xl font-serif text-3xl leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl"
             >
               {title}
             </h2>
             {lede && <p className="mt-4 max-w-xl text-base leading-relaxed text-mute md:text-lg">{lede}</p>}
-            <div className="mt-10 md:mt-12">{children}</div>
+            <div className="mt-7 md:mt-12">{children}</div>
           </article>
         </Reveal>
       </div>

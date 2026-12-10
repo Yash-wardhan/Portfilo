@@ -3,9 +3,10 @@
  * files) plus a tiny event bus so the 3D auto can flash its headlight and the
  * AutoDev chat can shake its badge whenever anyone honks.
  *
- * Browsers only allow audio after a click or key press, so sound starts off
- * and turns on the first time the visitor honks themselves. The choice is
- * remembered between visits.
+ * Sound is on unless the visitor has muted it (remembered between visits).
+ * Browsers only allow audio after a tap, click or key press, so the audio is
+ * unlocked on the visitor's first such gesture anywhere on the page; from then
+ * on every stop's horn is heard. Scrolling alone does not count as a gesture.
  */
 
 type Listener = () => void;
@@ -21,10 +22,30 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    soundOn = window.localStorage.getItem(KEY) === "on";
+    soundOn = window.localStorage.getItem(KEY) !== "off";
   } catch {
-    soundOn = false;
+    soundOn = true;
   }
+  listenForGesture();
+}
+
+const GESTURES = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
+
+/** Start the audio on the first tap, click or key press, so later horns can sound. */
+function listenForGesture() {
+  const unlock = () => {
+    if (!soundOn) return; // muted: nothing to unlock yet; the mute button's click does it
+    const a = audio();
+    if (a?.state === "running") {
+      GESTURES.forEach((e) => window.removeEventListener(e, unlock, true));
+    } else {
+      // resume() settles asynchronously; check again once it has.
+      void a?.resume().then(() => {
+        if (a.state === "running") GESTURES.forEach((e) => window.removeEventListener(e, unlock, true));
+      });
+    }
+  };
+  GESTURES.forEach((e) => window.addEventListener(e, unlock, { capture: true, passive: true }));
 }
 
 function audio() {
@@ -62,6 +83,8 @@ function blast(a: AudioContext, t0: number, dur: number, out: AudioNode) {
 }
 
 function play() {
+  // No tap or click yet: the browser would refuse (and warn), so stay quiet.
+  if (!ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   const a = audio();
   if (!a || a.state !== "running") return;
   const out = a.createDynamicsCompressor();

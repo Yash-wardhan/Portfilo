@@ -24,7 +24,7 @@ type Props = { world: SceneWorldId; lowPower: boolean; reducedMotion: boolean; o
 
 /** The one persistent canvas. Fixed behind the page; never receives pointer events. */
 export default function SceneCanvas({ world, lowPower, reducedMotion, onReady }: Props) {
-  const [maxDpr, setMaxDpr] = useState(lowPower ? 1.5 : 2);
+  const [maxDpr, setMaxDpr] = useState(lowPower ? 1 : 2);
   const { config, Scene } = WORLDS[world];
   const firstPos = config.shots[0][2];
   const bg = config.bg ?? INK;
@@ -61,7 +61,7 @@ export default function SceneCanvas({ world, lowPower, reducedMotion, onReady }:
       )}
 
       {/* Procedural studio environment: soft reflections, no HDR download. */}
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={lowPower ? 64 : 128} frames={1}>
         <color attach="background" args={["#30333a"]} />
         <Lightformer form="rect" intensity={6} position={[-6, 8, 6]} scale={[12, 5, 1]} target={[0, 0, 0]} />
         <Lightformer form="rect" intensity={3} position={[8, 3, 2]} scale={[4, 8, 1]} target={[0, 0, 0]} color="#b9c6dc" />

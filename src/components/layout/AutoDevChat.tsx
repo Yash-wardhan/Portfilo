@@ -9,7 +9,7 @@ import { onBoarded } from "@/lib/scene-store";
 import { useActiveChapter } from "@/lib/use-active-chapter";
 
 /**
- * AutoDev AI, bottom left: at each new stop the horn goes "peep peep", the
+ * AutoDev AI, bottom left, on phones and desktop alike: at each new stop the horn goes "peep peep", the
  * driver "thinks" for a beat, and a message about that chapter streams in
  * like a generated reply. Folds to a small chip after a while; click it to
  * read the conversation again. Each stop speaks once per visit.
@@ -19,6 +19,8 @@ type Msg = HornMsg & { id: number; n: number };
 type Phase = "horn" | "think" | "stream" | "done";
 
 const HOLD_OPEN_MS = 11000;
+/** Phones have less room: fold sooner. */
+const HOLD_OPEN_MS_PHONE = 6500;
 
 export function AutoDevChat() {
   const active = useActiveChapter();
@@ -82,9 +84,12 @@ export function AutoDevChat() {
       return () => window.clearInterval(t);
     }
     // Done: fold away after a while, unless the reader is looking at it.
-    const t = window.setTimeout(() => {
-      if (!hover.current) setOpen(false);
-    }, HOLD_OPEN_MS);
+    const t = window.setTimeout(
+      () => {
+        if (!hover.current) setOpen(false);
+      },
+      window.innerWidth >= 768 ? HOLD_OPEN_MS : HOLD_OPEN_MS_PHONE,
+    );
     return () => window.clearTimeout(t);
   }, [phase, current]);
 
@@ -110,7 +115,9 @@ export function AutoDevChat() {
   return (
     <aside
       aria-label="AutoDev AI messages"
-      className="autodev hero-hide fixed bottom-[4.75rem] left-3 z-30 w-[min(21rem,calc(100vw-1.5rem))] md:left-6"
+      className={`autodev hero-hide pointer-events-none fixed bottom-[4.75rem] left-3 z-30 md:left-6 ${
+        open ? "w-[min(21rem,calc(100vw-1.5rem))]" : "max-w-[calc(100vw-1.5rem)]"
+      }`}
       onPointerEnter={() => (hover.current = true)}
       onPointerLeave={() => (hover.current = false)}
       onFocus={() => (hover.current = true)}
@@ -122,7 +129,7 @@ export function AutoDevChat() {
       </p>
 
       {open ? (
-        <div className="autodev-panel overflow-hidden rounded-[1.4rem]">
+        <div className="autodev-panel pointer-events-auto overflow-hidden rounded-[1.4rem]">
           <div className="flex items-center gap-2.5 border-b border-line px-3 py-2.5">
             <span key={shake} aria-hidden className="autodev-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-auto text-lg">
               🛺
@@ -183,7 +190,7 @@ export function AutoDevChat() {
           </ol>
         </div>
       ) : (
-        <div className="autodev-panel flex items-center gap-1 rounded-full py-1 pl-1 pr-1.5">
+        <div className="autodev-panel pointer-events-auto flex items-center gap-1 rounded-full py-1 pl-1 pr-1.5">
           <button
             type="button"
             onClick={() => setOpen(true)}

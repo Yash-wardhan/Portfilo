@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ride from "@/content/ride-summary.json";
 import {
   arrived,
@@ -116,6 +116,21 @@ const STATUS: Record<Mode, string> = {
 };
 
 export function RideHud() {
+  const [desktop, setDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  if (!desktop) return null;
+  return <RideHudPanel />;
+}
+
+function RideHudPanel() {
   const [view, setView] = useState<View>({
     mode: "start",
     stop: 0,

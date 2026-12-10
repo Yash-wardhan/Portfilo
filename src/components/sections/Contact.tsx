@@ -24,7 +24,7 @@ export function Contact() {
         <Reveal>
           <dl className="border-t border-line">
             {rows.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-4 border-b border-line py-4 text-sm md:text-base">
+              <div key={k} className="grid grid-cols-1 gap-1 border-b border-line py-4 text-sm sm:grid-cols-[6.5rem_1fr] sm:gap-4 md:text-base">
                 <dt className="text-mute">{k}</dt>
                 <dd className="min-w-0 break-words text-paper">{v}</dd>
               </div>

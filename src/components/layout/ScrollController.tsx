@@ -14,6 +14,7 @@ import { sceneStore, setProgress } from "@/lib/scene-store";
 export function ScrollController() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]"));
     type Box = { top: number; height: number };
     let bounds: Box[] = [];

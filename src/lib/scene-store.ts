@@ -27,11 +27,43 @@ export const sceneStore = {
   reducedMotion: false,
   /** The background has drawn its first frame (or there is none to wait for). */
   sceneReady: false,
+  /**
+   * How much of the ride's map has been loaded behind the opening screen, 0 to 1,
+   * or -1 while unknown (not started yet, or a world that does not report it).
+   */
+  loadProgress: -1,
+  /** Name of the place whose map is loading now, for the opening screen. */
+  loadLabel: "",
+  /** The visitor skipped the opening screen (or it gave up waiting): stop preloading. */
+  loadSkipped: false,
   /** The opening screen has gone: the hero is on show. */
   boarded: false,
+  /** The opening screen has started sliding away. */
+  boardingLeaving: false,
 };
 
 const boardListeners = new Set<() => void>();
+const leaveListeners = new Set<() => void>();
+
+/** Called when the opening screen begins sliding away. */
+export function setBoardingLeaving() {
+  if (sceneStore.boardingLeaving) return;
+  sceneStore.boardingLeaving = true;
+  leaveListeners.forEach((l) => l());
+  leaveListeners.clear();
+}
+
+/** Run l once the opening screen begins sliding away (now, if it already has). */
+export function onBoardingLeaving(l: () => void) {
+  if (sceneStore.boardingLeaving) {
+    l();
+    return () => {};
+  }
+  leaveListeners.add(l);
+  return () => {
+    leaveListeners.delete(l);
+  };
+}
 
 /** Called by the opening screen once it has slid away. */
 export function setBoarded() {

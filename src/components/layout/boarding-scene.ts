@@ -28,8 +28,9 @@ const C = {
 };
 
 export function mountBoardingScene(host: HTMLElement, state: BoardingState) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const lowPower = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
   host.appendChild(renderer.domElement);
@@ -285,7 +286,7 @@ export function mountBoardingScene(host: HTMLElement, state: BoardingState) {
     pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
   };
-  window.addEventListener("pointermove", onMove);
+  if (!lowPower) window.addEventListener("pointermove", onMove, { passive: true });
 
   let aspect = 1;
   const resize = () => {

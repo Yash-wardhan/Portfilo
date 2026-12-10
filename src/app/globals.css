@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
-@theme inline {
+/*
+ * Colours are real CSS variables (plain @theme, not inline), so a section can
+ * re-theme itself by overriding them: see the hero themes further down.
+ */
+@theme {
   /* Light editorial theme. Token names are kept from the dark theme: ink is the page, paper is the text. */
   --color-ink: #f6f1e6;
   --color-graphite: #ece4d4;
@@ -10,6 +14,9 @@
   --color-silver: #3f3a34;
   --color-line: rgb(31 28 25 / 0.13);
   --color-auto: #f2c14a;
+}
+
+@theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
@@ -32,6 +39,7 @@ body {
   color: var(--color-paper);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -93,6 +101,24 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 12px 30px -18px rgb(70 45 20 / 0.45);
+}
+
+/* Avoid expensive backdrop blur over live WebGL on mobile/touch GPUs. */
+@media (max-width: 767px), (pointer: coarse) {
+  .card {
+    background: rgb(251 248 241 / 0.96);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.7) inset,
+      0 16px 32px -20px rgb(70 45 20 / 0.32);
+  }
+  .pill,
+  .autodev-panel {
+    background: rgb(251 248 241 / 0.95);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .eyebrow {
@@ -686,18 +712,78 @@ body {
 }
 
 /* ---------- Hero: me on the left, the 3D auto on the right ---------- */
+
+/*
+ * Hero themes, picked with the swatches in the hero (HeroThemePicker) and kept
+ * for the next visit. Each overrides the colour tokens inside #hero only, plus
+ * a few hero-only colours: --hero-sky (top of the backdrop), --hero-glow
+ * (the light behind the auto, as r g b) and the AutoDev bubble.
+ * Night Shift is the default (set on the section in Hero.tsx).
+ */
+#hero {
+  --hero-sky: #f2d9c4;
+  --hero-glow: 242 193 74;
+  --hero-bubble: rgb(255 253 248 / 0.92);
+  --hero-bubble-line: rgb(31 28 25 / 0.1);
+  color: var(--color-paper);
+  transition: color 0.4s;
+}
+/* Dev Yellow: an auto-rickshaw: yellow body, black trim, green accents. */
+#hero[data-theme="yellow"] {
+  --color-ink: #f7c934;
+  --color-graphite: #efbd1f;
+  --color-paper: #16130f;
+  --color-mute: #5b4a17;
+  --color-accent: #17663a;
+  --color-silver: #2c2614;
+  --color-line: rgb(22 19 15 / 0.18);
+  --color-auto: #fff6d6;
+  --hero-sky: #ffe07a;
+  --hero-glow: 255 255 255;
+  --hero-bubble: rgb(255 250 228 / 0.94);
+  --hero-bubble-line: rgb(22 19 15 / 0.16);
+}
+/* Night Shift: late-night coding, the auto's headlight for an accent. */
+#hero[data-theme="night"] {
+  --color-ink: #14161b;
+  --color-graphite: #1d2027;
+  --color-paper: #f3eee4;
+  --color-mute: #9a9488;
+  --color-accent: #f2c14a;
+  --color-silver: #d4cdc0;
+  --color-line: rgb(243 238 228 / 0.14);
+  --color-auto: #f2c14a;
+  --hero-sky: #262b3d;
+  --hero-glow: 242 193 74;
+  --hero-bubble: rgb(32 35 43 / 0.92);
+  --hero-bubble-line: rgb(255 255 255 / 0.1);
+}
+/* Terminal: green on black, like a dev's shell. */
+#hero[data-theme="terminal"] {
+  --color-ink: #0c130f;
+  --color-graphite: #14201a;
+  --color-paper: #d9f7e3;
+  --color-mute: #7fa58c;
+  --color-accent: #3ddc84;
+  --color-silver: #b3e0c3;
+  --color-line: rgb(61 220 132 / 0.18);
+  --color-auto: #3ddc84;
+  --hero-sky: #10281b;
+  --hero-glow: 61 220 132;
+  --hero-bubble: rgb(14 28 20 / 0.92);
+  --hero-bubble-line: rgb(61 220 132 / 0.2);
+}
+
 .hero-backdrop {
   background:
-    radial-gradient(circle at 74% 46%, rgb(242 193 74 / 0.42) 0, rgb(242 193 74 / 0.16) 22%, rgb(242 193 74 / 0) 42%),
-    repeating-linear-gradient(90deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
-    repeating-linear-gradient(0deg, rgb(31 28 25 / 0.035) 0 1px, transparent 1px 96px),
-    linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 72%);
+    radial-gradient(circle at 74% 46%, rgb(var(--hero-glow) / 0.42) 0, rgb(var(--hero-glow) / 0.16) 22%, rgb(var(--hero-glow) / 0) 42%),
+    linear-gradient(180deg, var(--hero-sky) 0%, var(--color-ink) 72%);
 }
 @media (max-width: 767px) {
   .hero-backdrop {
     background:
-      radial-gradient(circle at 50% 26%, rgb(242 193 74 / 0.42) 0, rgb(242 193 74 / 0) 40%),
-      linear-gradient(180deg, #f2d9c4 0%, var(--color-ink) 60%);
+      radial-gradient(circle at 50% 26%, rgb(var(--hero-glow) / 0.42) 0, rgb(var(--hero-glow) / 0) 40%),
+      linear-gradient(180deg, var(--hero-sky) 0%, var(--color-ink) 60%);
   }
 }
 /* As the auto turns to face you, it slides to the middle of the screen. */
@@ -757,11 +843,16 @@ body {
 /* A reply bubble from AutoDev, as if just generated. */
 .ai-bubble {
   position: relative;
-  border: 1px solid rgb(31 28 25 / 0.1);
+  border: 1px solid var(--hero-bubble-line, rgb(31 28 25 / 0.1));
   border-radius: 1.25rem 1.25rem 1.25rem 0.35rem;
-  background: rgb(255 253 248 / 0.92);
-  padding: 0.85rem 1.1rem 1rem;
+  background: var(--hero-bubble, rgb(255 253 248 / 0.92));
+  padding: 0.7rem 0.95rem 0.8rem;
   box-shadow: 0 24px 50px -30px rgb(70 45 20 / 0.6);
+}
+@media (min-width: 640px) {
+  .ai-bubble {
+    padding: 0.85rem 1.1rem 1rem;
+  }
 }
 .ai-dots {
   display: inline-flex;
@@ -869,4 +960,32 @@ html[data-hero="on"] .hero-hide {
   .autodev-horn {
     animation: none !important;
   }
+}
+
+/* Hero theme swatches. */
+.theme-swatch {
+  position: relative;
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--color-line);
+  transition: transform 0.2s;
+}
+.theme-swatch:hover {
+  transform: scale(1.08);
+}
+.theme-swatch[aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px var(--color-ink),
+    0 0 0 3.5px var(--color-paper);
+}
+/* Tailwind bakes opacity-modified colours (bg-paper/15) into fixed values; inside a themed hero, mix them from the live tokens instead. */
+#hero[data-theme] .bg-paper\/15 {
+  background-color: color-mix(in oklab, var(--color-paper) 15%, transparent);
+}
+#hero[data-theme] .border-paper\/25 {
+  border-color: color-mix(in oklab, var(--color-paper) 25%, transparent);
 }

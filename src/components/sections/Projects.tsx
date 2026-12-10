@@ -31,7 +31,7 @@ export function Projects() {
       lede="Four builds, each read as a short case study: what it is, how it is put together, and what was hard."
      
     >
-      <div className="space-y-24 md:space-y-32">
+      <div className="space-y-16 md:space-y-32">
         {projects.map((p, i) => (
           <article key={p.id} aria-labelledby={`${p.id}-name`} className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <Reveal className={`lg:col-span-6 ${i % 2 ? "lg:order-2" : ""}`}>

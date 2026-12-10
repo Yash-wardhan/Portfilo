@@ -36,6 +36,13 @@ export function CanvasMount() {
     setReady(true);
   }, []);
 
+  // Map tiles and ride data are kept on the device between visits (public/map-sw.js).
+  // Production only: in development a cache-first worker would hide edits to /map files.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/map-sw.js").catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!hasWebGL()) {
       sceneStore.sceneReady = true;

@@ -90,7 +90,7 @@ export function RagDiagram() {
         role="tabpanel"
         aria-labelledby={`rag-tab-${stage}`}
         tabIndex={0}
-        className="mt-8 grid gap-6 rounded-lg border border-line bg-graphite/80 p-6 md:mt-10 md:grid-cols-[1fr_18rem] md:gap-10 md:p-8"
+        className="mt-8 grid gap-6 rounded-lg border border-line bg-graphite/80 p-4 sm:p-6 md:mt-10 md:grid-cols-[1fr_18rem] md:gap-10 md:p-8"
       >
         <div>
           <h3 className="text-xl font-medium">{current.title}</h3>

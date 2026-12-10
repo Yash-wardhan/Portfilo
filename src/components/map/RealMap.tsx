@@ -8,7 +8,9 @@ import {
   setWorkerUrl,
   type CustomLayerInterface,
   type CustomRenderMethodInput,
+  type ExpressionSpecification,
   type GeoJSONSource,
+  type LayerSpecification,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -16,7 +18,7 @@ import * as THREE from "three";
 import { realPlaces } from "@/content/places";
 import { CHAPTERS } from "@/lib/chapters";
 import { hoursAt, nightAt } from "@/lib/daytime";
-import { getActive, sceneStore, subscribeActive } from "@/lib/scene-store";
+import { getActive, onFrameRequest, sceneStore, subscribeActive } from "@/lib/scene-store";
 import { autoGeometries } from "../canvas/autoModel";
 import { CHAT, SPEAKERS } from "@/content/ride-talk";
 import { clockLabel } from "@/lib/daytime";
@@ -31,6 +33,7 @@ import {
   type LngLat,
   type Ride,
   type RideData,
+  type Seg,
 } from "./ride";
 
 /**
@@ -56,7 +59,14 @@ const EMPTY: GeoJSON.FeatureCollection = {
   features: [],
 };
 
-function style(): StyleSpecification {
+/** Buildings that glow as if lit at night: a stable pseudo-random two in five, picked by height. */
+const LIT: ExpressionSpecification = [
+  "<",
+  ["%", ["round", ["*", ["coalesce", ["get", "render_height"], 3], 7.3]], 5],
+  2,
+];
+
+function style(lowPower: boolean): StyleSpecification {
   return {
     version: 8,
     projection: { type: "mercator" },
@@ -144,29 +154,34 @@ function style(): StyleSpecification {
           "line-opacity": 0.85,
         },
       },
-      {
-        id: "buildings",
-        type: "fill-extrusion",
-        source: "omt",
-        "source-layer": "building",
-        minzoom: 14,
-        filter: ["!", ["has", "hide_3d"]],
-        paint: {
-          "fill-extrusion-color": "#efe8da",
-          "fill-extrusion-height": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            14,
-            0,
-            15.5,
-            ["coalesce", ["get", "render_height"], 6],
-          ],
-          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.92,
-          "fill-extrusion-vertical-gradient": true,
-        },
-      },
+      // Buildings in two layers with constant colours: about two in five light up at night.
+      // A data-driven colour would force MapLibre to re-lay-out every building tile on each
+      // time-of-day change; a constant one is just a shader uniform.
+      ...(["buildings", "buildings-lit"] as const).map(
+        (id): LayerSpecification => ({
+          id,
+          type: "fill-extrusion",
+          source: "omt",
+          "source-layer": "building",
+          minzoom: lowPower ? 15.2 : 14,
+          filter: ["all", ["!", ["has", "hide_3d"]], id === "buildings" ? ["!", LIT] : LIT],
+          paint: {
+            "fill-extrusion-color": "#efe8da",
+            "fill-extrusion-height": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              lowPower ? 15.2 : 14,
+              0,
+              16,
+              ["coalesce", ["get", "render_height"], 6],
+            ],
+            "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+            "fill-extrusion-opacity": 0.92,
+            "fill-extrusion-vertical-gradient": !lowPower,
+          },
+        }),
+      ),
       // The college campus: lit in the accent colour as the ride reaches Education.
       {
         id: "campus-ground",
@@ -378,7 +393,7 @@ type Pose = {
   scale: number;
 };
 
-function autoLayer(pose: Pose): CustomLayerInterface {
+function autoLayer(pose: Pose, lowPower: boolean): CustomLayerInterface {
   let renderer: THREE.WebGLRenderer | null = null;
   const scene = new THREE.Scene();
   const camera = new THREE.Camera();
@@ -434,7 +449,7 @@ function autoLayer(pose: Pose): CustomLayerInterface {
       renderer = new THREE.WebGLRenderer({
         canvas: map.getCanvas(),
         context: gl,
-        antialias: true,
+        antialias: !lowPower,
       });
       renderer.autoClear = false;
     },
@@ -540,10 +555,17 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
     const container = el.current;
     if (!container) return;
 
+    // Fetch the route alongside the map's own style, worker and tiles instead of after them.
+    const rideData = fetch("/map/ride.json").then((r) => {
+      if (!r.ok) throw new Error(`ride.json ${r.status}`);
+      return r.json() as Promise<RideData>;
+    });
+    rideData.catch(() => {}); // reported once the map has loaded; never an unhandled rejection
+
     const first = realPlaces[0];
     const map = new MapLibreMap({
       container,
-      style: style(),
+      style: style(lowPower),
       center: [first.lon, first.lat],
       zoom: first.zoom,
       pitch: first.pitch,
@@ -552,7 +574,12 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       interactive: false,
       attributionControl: false,
       fadeDuration: 0,
-      pixelRatio: Math.min(window.devicePixelRatio, lowPower ? 1.5 : 2),
+      // A full-screen 3D map at 2x is four times the pixels of 1x; 1.5 still looks sharp.
+      pixelRatio: lowPower ? 1 : Math.min(window.devicePixelRatio, 1.5),
+      // Keep tiles already seen in memory so scrolling back never re-downloads or re-parses them.
+      maxTileCacheZoomLevels: lowPower ? 5 : 8,
+      // Imagery headers expire quickly; never reload and re-lay-out tiles just because of that.
+      refreshExpiredTiles: false,
       canvasContextAttributes: {
         antialias: !lowPower,
         powerPreference: "high-performance",
@@ -585,7 +612,6 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
     let ride: Ride | null = null;
     let raf = 0;
     let disposed = false;
-    let revealTimer = 0;
     const cam = {
       trip: sceneStore.trip,
       heading: realPlaces[0].bearing,
@@ -603,10 +629,12 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       }).setLngLat([first.lon, first.lat]),
     };
     let lastDone = "";
+    let doneAt = 0;
     let lastLook = "";
     let planeOn = false;
     let pinsFar = false;
     let lastGlow = -1;
+    let lastPtrX = sceneStore.pointerX;
 
     const setActivePin = () => {
       const a = getActive();
@@ -615,27 +643,37 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       );
     };
 
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      if (!ride) return;
-      const k = reducedMotion || !cam.ready ? 1 : 0.055;
-      cam.trip += (sceneStore.trip - cam.trip) * k;
-      const trip = cam.trip;
-      const { i, d, j, u, seg, s } = locate(ride, trip);
-      const { p, heading } = along(seg, s);
-      const fly = seg.mode === "fly";
+    /** While the opening screen preloads the ride, the camera belongs to warmUp, not tick. */
+    let warming = false;
 
-      // Camera: blend the stop's framing with a chase-cam behind the auto (or the plane).
+    const startLoop = () => {
+      if (!raf && !disposed && ride && !warming) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    /**
+     * Camera for a point on the ride: the stop's framing blended with a chase-cam
+     * behind the auto (or the plane). i, d: leg and how far along its road (0..1);
+     * seg, u: the segment and how far along it; p: the auto's position.
+     */
+    const view = (
+      i: number,
+      d: number,
+      seg: Seg,
+      u: number,
+      p: LngLat,
+      heading: number,
+      brk: number,
+    ) => {
+      const fly = seg.mode === "fly";
+      const snack = seg.mode === "break";
       const near = d < 0.5 ? i : i + 1;
       const stop = realPlaces[near];
       const parked = Math.pow(Math.abs(2 * d - 1), 3);
       const travel = 1 - parked;
-      cam.heading += turn(cam.heading, heading) * (cam.ready ? 0.08 : 1);
       // Drives zoom out a little for long stretches; flights climb to see half of India.
       // Snack break: pull in close and swing round to see the auto at the stall.
-      const snack = seg.mode === "break";
-      cam.brk +=
-        ((snack ? 1 : 0) - cam.brk) * (cam.ready && !reducedMotion ? 0.06 : 1);
       const lift = snack ? 0 : Math.sin(Math.PI * u);
       const driveZoom = THREE.MathUtils.clamp(
         17.4 - 0.9 * Math.log2(Math.max(1, seg.length / 900)),
@@ -644,10 +682,11 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       );
       const moveZoom = fly
         ? lerp(15.4, 4.9, Math.pow(lift, 0.6))
-        : lerp(driveZoom - lift * 0.4, 18, cam.brk);
-      const movePitch = fly ? lerp(60, 22, lift) : lerp(66, 58, cam.brk);
-      const lead = fly ? 0 : 0.00025 * Math.pow(2, 17 - map.getZoom());
-      const h = (cam.heading * Math.PI) / 180;
+        : lerp(driveZoom - lift * 0.4, 18, brk);
+      const movePitch = fly ? lerp(60, 22, lift) : lerp(66, 58, brk);
+      const zoom = lerp(stop.zoom, moveZoom, travel);
+      const lead = fly ? 0 : 0.00025 * Math.pow(2, 17 - zoom);
+      const h = (heading * Math.PI) / 180;
       const centre: LngLat = [
         p[0] + Math.sin(h) * lead,
         p[1] + Math.cos(h) * lead,
@@ -656,24 +695,136 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       const wide = width >= 768 && width > container.clientHeight;
       const side = CHAPTERS[Math.min(CHAPTERS.length - 1, near)].side;
       const pad = wide ? width * 0.4 * parked : 0;
-      const bear =
-        stop.bearing + turn(stop.bearing, cam.heading + cam.brk * 25) * travel;
-
-      map.jumpTo({
+      return {
         center: [
           lerp(stop.lon, centre[0], travel),
           lerp(stop.lat, centre[1], travel),
-        ],
-        zoom: lerp(stop.zoom, moveZoom, travel),
+        ] as LngLat,
+        zoom,
         pitch: lerp(stop.pitch, movePitch, travel),
-        bearing: bear + (reducedMotion ? 0 : sceneStore.pointerX * 2),
-        // Phones: the ride panel covers the top half while travelling, so look lower down.
+        bearing: stop.bearing + turn(stop.bearing, heading + brk * 25) * travel,
         padding: {
-          top: wide ? 0 : container.clientHeight * 0.45 * travel,
+          top: wide ? 0 : 64 * travel,
           bottom: 0,
           left: side === "left" ? pad : 0,
           right: side === "right" ? pad : 0,
         },
+      };
+    };
+
+    /** Resolves once the map has drawn everything in view, or after ms, whichever is first. */
+    const settle = (ms: number) =>
+      new Promise<void>((done) => {
+        const finish = () => {
+          window.clearTimeout(timer);
+          map.off("idle", finish);
+          done();
+        };
+        const timer = window.setTimeout(finish, ms);
+        map.once("idle", finish);
+      });
+
+    /**
+     * Behind the opening screen, fly the camera through the whole ride (every stop,
+     * the snack breaks, the flight and points along each drive), waiting at each view
+     * until its imagery and buildings have loaded. They then sit in memory and in the
+     * browser's cache, so scrolling the ride never waits on the network. Progress goes
+     * to the opening screen's 0 to 100 counter.
+     */
+    const warmUp = async (r: Ride) => {
+      type Shot = { i: number; d: number; j: number; u: number };
+      const shots: Shot[] = [];
+      r.legs.forEach((leg, i) => {
+        shots.push({ i, d: 0, j: 0, u: 0 }); // parked at stop i
+        leg.segs.forEach((seg, j) => {
+          // About one view per 3 km of road; one for a snack break or the flight.
+          const n =
+            seg.mode === "drive"
+              ? Math.min(4, Math.max(1, Math.round(seg.length / 3000)))
+              : 1;
+          for (let k = 1; k <= n; k++) shots.push({ i, d: 0.5, j, u: k / (n + 1) });
+        });
+      });
+      const lastLeg = r.legs.length - 1;
+      shots.push({ i: lastLeg, d: 1, j: r.legs[lastLeg].segs.length - 1, u: 1 }); // the last stop
+      const total = shots.length + 1; // + the final view back at the reader's place
+      const wait = lowPower ? 5000 : 4000; // never stall on one slow view
+
+      warming = true;
+      try {
+        for (let k = 0; k < shots.length; k++) {
+          if (disposed || sceneStore.loadSkipped) break;
+          const { i, d, j, u } = shots[k];
+          const seg = r.legs[i].segs[j];
+          const { p, heading } = along(seg, u * seg.length);
+          sceneStore.loadLabel = realPlaces[d < 0.5 ? i : i + 1].name;
+          map.jumpTo(view(i, d, seg, u, p, heading, seg.mode === "break" ? 1 : 0));
+          await settle(wait);
+          sceneStore.loadProgress = (k + 1) / total;
+        }
+      } finally {
+        warming = false;
+      }
+      if (disposed) return;
+      // Back to where the reader is; the first tick snaps there without easing.
+      sceneStore.loadLabel = realPlaces[0].name;
+      cam.ready = false;
+      startLoop();
+      await settle(wait);
+    };
+
+    /**
+     * Route travelled so far. Each setData re-tiles the line in the worker, so while
+     * moving send it at most ~12 times a second; once settled, send the exact end.
+     */
+    const updateDone = (i: number, j: number, s: number, force: boolean) => {
+      if (!ride) return;
+      const doneStep = lowPower ? 12 : 4;
+      const doneKey = `${i}:${j}:${Math.round(s / doneStep)}`;
+      if (doneKey === lastDone) return;
+      const now = performance.now();
+      if (!force && now - doneAt < (lowPower ? 120 : 80)) return;
+      lastDone = doneKey;
+      doneAt = now;
+      (map.getSource("done") as GeoJSONSource | undefined)?.setData(
+        travelled(ride, i, j, s),
+      );
+    };
+
+    const tick = () => {
+      raf = 0;
+      if (!ride || disposed) return;
+      const k = reducedMotion || !cam.ready ? 1 : 0.055;
+      cam.trip += (sceneStore.trip - cam.trip) * k;
+      const trip = cam.trip;
+      const { i, d, j, u, seg, s } = locate(ride, trip);
+      const { p, heading } = along(seg, s);
+      const fly = seg.mode === "fly";
+
+      cam.heading += turn(cam.heading, heading) * (cam.ready ? 0.08 : 1);
+      const snack = seg.mode === "break";
+      cam.brk +=
+        ((snack ? 1 : 0) - cam.brk) * (cam.ready && !reducedMotion ? 0.06 : 1);
+
+      const settled =
+        cam.ready &&
+        Math.abs(sceneStore.trip - cam.trip) < 1e-4 &&
+        Math.abs((snack ? 1 : 0) - cam.brk) < 1e-3 &&
+        Math.abs(turn(cam.heading, heading)) < 0.05 &&
+        (reducedMotion || lowPower || Math.abs(sceneStore.pointerX - lastPtrX) < 1e-3);
+      if (settled) {
+        cam.trip = sceneStore.trip;
+        updateDone(i, j, s, true);
+        return;
+      }
+
+      raf = requestAnimationFrame(tick);
+      lastPtrX = sceneStore.pointerX;
+
+      const v = view(i, d, seg, u, p, cam.heading, cam.brk);
+      map.jumpTo({
+        ...v,
+        bearing: v.bearing + (reducedMotion || lowPower ? 0 : sceneStore.pointerX * 2),
       });
       cam.ready = true;
 
@@ -744,17 +895,10 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       }
       if (planeOn) plane.setLngLat(p).setRotation(heading);
 
-      // Route travelled so far.
-      const doneKey = `${i}:${j}:${Math.round(s / 4)}`;
-      if (doneKey !== lastDone) {
-        lastDone = doneKey;
-        (map.getSource("done") as GeoJSONSource | undefined)?.setData(
-          travelled(ride, i, j, s),
-        );
-      }
+      updateDone(i, j, s, false);
 
       // Time of day: restyle only when it has visibly changed.
-      const lookKey = sky.h.toFixed(2);
+      const lookKey = lowPower ? String(Math.round(sky.h * 4)) : sky.h.toFixed(2);
       if (lookKey !== lastLook) {
         lastLook = lookKey;
         map.setSky({
@@ -767,22 +911,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
         });
         map.setPaintProperty("satellite", "raster-brightness-max", sky.bright);
         map.setPaintProperty("satellite", "raster-saturation", sky.sat);
-        // At night about two in five buildings glow as if lit.
-        const lit = mix(sky.build, "#f5b766", sky.night * 0.85);
-        map.setPaintProperty("buildings", "fill-extrusion-color", [
-          "case",
-          [
-            "<",
-            [
-              "%",
-              ["round", ["*", ["coalesce", ["get", "render_height"], 3], 7.3]],
-              5,
-            ],
-            2,
-          ],
-          lit,
-          sky.build,
-        ]);
+        map.setPaintProperty("buildings", "fill-extrusion-color", sky.build);
+        map.setPaintProperty("buildings-lit", "fill-extrusion-color", mix(sky.build, "#f5b766", sky.night * 0.85));
         map.setPaintProperty("lamps-glow", "circle-opacity", sky.night * 0.75);
         map.setPaintProperty("lamps-core", "circle-opacity", sky.night);
         map.setLight({
@@ -793,16 +923,15 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
         });
         if (tint.current) {
           tint.current.style.backgroundColor = sky.tint;
-          tint.current.style.opacity = String(sky.tintA);
+          tint.current.style.opacity = String(lowPower ? sky.tintA * 0.55 : sky.tintA);
         }
       }
       map.triggerRepaint();
     };
 
     map.on("load", () => {
-      fetch("/map/ride.json")
-        .then((r) => r.json())
-        .then((data: RideData) => {
+      rideData
+        .then((data) => {
           if (disposed) return;
           ride = prepare(data);
           (map.getSource("route") as GeoJSONSource).setData(
@@ -813,7 +942,7 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           );
           (map.getSource("lamps") as GeoJSONSource).setData(lamps(ride));
           (map.getSource("campus") as GeoJSONSource).setData("/map/campus.json");
-          map.addLayer(autoLayer(pose), "lamps-glow");
+          map.addLayer(autoLayer(pose, lowPower), "lamps-glow");
           pins.forEach((p) => p.addTo(map));
           stalls = ride.legs.flatMap((l, li) =>
             l.segs.flatMap((sg, sj) =>
@@ -836,30 +965,35 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           );
           chat.marker.addTo(map);
           setActivePin();
-          tick();
+          return warmUp(ride);
         })
-        .catch((e) => console.error("ride failed to load", e));
-
-      // Reveal once the first imagery is drawn, without waiting for every tile at the horizon.
-      let revealed = false;
-      const reveal = () => {
-        if (revealed || disposed) return;
-        revealed = true;
-        onReady();
-      };
-      map.once("idle", reveal);
-      revealTimer = window.setTimeout(reveal, 2500);
+        .catch((e) => console.error("ride failed to load", e))
+        // Show the map once the whole ride is loaded (or as far as it got, if skipped or failed).
+        .finally(() => {
+          if (disposed) return;
+          sceneStore.loadProgress = 1;
+          onReady();
+        });
     });
     // Imagery or building tiles that fail just leave a gap; never break the page over it.
     map.on("error", (e) => console.warn("map:", e.error?.message ?? e));
 
     const unsubscribe = subscribeActive(setActivePin);
+    const unframe = onFrameRequest(startLoop);
+    const onPointer = () => startLoop();
+    const onResize = () => startLoop();
+    window.addEventListener("resize", onResize);
+    if (!lowPower && !reducedMotion) {
+      window.addEventListener("pointermove", onPointer, { passive: true });
+    }
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
-      window.clearTimeout(revealTimer);
       unsubscribe();
+      unframe();
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointer);
       plane.remove();
       stalls.forEach((st) => st.marker.remove());
       chat.marker.remove();
@@ -875,8 +1009,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       {/* Colour of the hour over the imagery: peach at sunrise, orange at sunset, blue at night. */}
       <div
         ref={tint}
-        className="pointer-events-none absolute inset-0 mix-blend-multiply"
-        style={{ opacity: 0.22, backgroundColor: "#ff9d6c" }}
+        className={`pointer-events-none absolute inset-0 ${lowPower ? "" : "mix-blend-multiply"}`}
+        style={{ opacity: lowPower ? 0.12 : 0.22, backgroundColor: "#ff9d6c" }}
       />
     </div>
   );

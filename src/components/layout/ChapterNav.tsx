@@ -25,12 +25,12 @@ export function ChapterNav() {
   return (
     <nav
       aria-label="Chapters"
-      className="fixed bottom-4 left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-4 rounded-full bg-paper pl-5 pr-6 text-ink shadow-[0_18px_40px_-18px_rgb(31_28_25/0.8)]"
+      className="fixed bottom-4 left-1/2 z-30 flex h-12 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-4 rounded-full bg-paper px-3.5 text-ink shadow-[0_18px_40px_-18px_rgb(31_28_25/0.8)] sm:pl-5 sm:pr-6"
     >
       <span className="hidden w-28 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-ink/70 sm:block">
         {CHAPTERS[active].label}
       </span>
-      <div className="relative w-[min(62vw,30rem)]">
+      <div className="relative w-[min(74vw,30rem)] sm:w-[min(62vw,30rem)]">
         <span aria-hidden className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-ink/25" />
         <span ref={fill} aria-hidden className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 bg-accent" />
         <ol className="relative flex items-center justify-between">
@@ -41,7 +41,7 @@ export function ChapterNav() {
                 <a
                   href={`#${c.id}`}
                   aria-current={on ? "true" : undefined}
-                  className="group relative flex h-8 w-6 items-center justify-center"
+                  className="group relative flex h-8 w-5 items-center justify-center sm:w-6"
                 >
                   <span
                     className={`block rounded-full border border-ink/70 transition-all duration-300 ${

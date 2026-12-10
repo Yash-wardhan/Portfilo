@@ -11,7 +11,7 @@ export function Closing() {
       id="closing"
       data-chapter
       aria-labelledby="closing-title"
-      className="relative flex min-h-[130svh] flex-col items-center justify-end px-4 pb-28"
+      className="relative flex min-h-[100svh] flex-col items-center justify-end px-4 pb-24 md:min-h-[130svh] md:pb-28"
     >
       <Reveal className="w-full max-w-2xl">
         <div className="card text-center">

@@ -80,14 +80,14 @@ export function Header() {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
-      <div className="flex items-start justify-between gap-4 px-4 pt-4 md:px-8 md:pt-5">
-        <a href="#hero" className="pill pointer-events-auto flex flex-col rounded-2xl px-4 py-2" aria-label={`${profile.name}, back to the start`}>
-          <span className="flex items-baseline gap-1.5 leading-none">
-            <span className="text-sm font-medium uppercase tracking-[0.14em]">{first}</span>
-            <span className="font-serif text-xl italic">{rest.join(" ")}</span>
-            <span className="ml-1 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-mute">/ {ride.stops[active]?.area ?? "Patna"}</span>
+      <div className="flex items-start justify-between gap-2.5 px-3 pt-3 sm:gap-4 sm:px-4 sm:pt-4 md:px-8 md:pt-5">
+        <a href="#hero" className="pill pointer-events-auto flex min-w-0 max-w-full flex-col rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2" aria-label={`${profile.name}, back to the start`}>
+          <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-none">
+            <span className="text-xs font-medium uppercase tracking-[0.14em] sm:text-sm">{first}</span>
+            <span className="font-serif text-lg italic sm:text-xl">{rest.join(" ")}</span>
+            <span className="font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:ml-1 sm:text-[0.6rem] sm:tracking-[0.16em]">/ {ride.stops[active]?.area ?? "Patna"}</span>
           </span>
-          <span className="mt-1 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-mute">
+          <span className="mt-1 truncate font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:text-[0.6rem] sm:tracking-[0.16em]">
             <span ref={clock}>06:10 AM · Sunrise</span> · Stop {String(active).padStart(2, "0")}/09
           </span>
         </a>
@@ -130,7 +130,7 @@ export function Header() {
         <button
           ref={toggle}
           type="button"
-          className="pill pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full md:hidden"
+          className="pill pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -140,7 +140,7 @@ export function Header() {
         </button>
       </div>
       {open && (
-        <nav id="mobile-menu" aria-label="Chapters" className="pointer-events-auto fixed inset-0 top-20 overflow-y-auto bg-ink px-6 pb-10 md:hidden">
+        <nav id="mobile-menu" aria-label="Chapters" className="pointer-events-auto fixed inset-0 -z-10 overflow-y-auto bg-ink px-6 pb-10 pt-24 md:hidden">
           <ol className="divide-y divide-line border-y border-line">
             {CHAPTERS.map((c, i) => (
               <li key={c.id}>

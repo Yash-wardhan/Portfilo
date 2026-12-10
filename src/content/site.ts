@@ -465,20 +465,13 @@ export const education: Education[] = [
     period: null, // CONFIRM
     credential: null,
     place: "Akurdi, Pune",
-    story: null, // CONFIRM: a line about what you built or learned during the MCA
-  },
-  {
-    kind: "Degree",
-    title: "Bachelor of Computer Applications (BCA)",
-    org: "IMS Noida",
-    period: null as string | null, // CONFIRM
-    credential: null as string | null,
+    story: "I graduated with a focus on software engineering and AI, building projects that span from full-stack applications to AI-powered systems.",
   },
   {
     kind: "Certification",
     title: "Agentic AI with LangChain and LangGraph",
-    org: null as string | null, // CONFIRM: issuing organisation
-    period: null as string | null, // CONFIRM
-    credential: null as string | null, // CONFIRM: credential URL
+    org: "coursera", 
+    period: "June", 
+    credential: "https://coursera.org/certificates/agentic-ai-with-langchain-and-langgraph", 
   },
 ];

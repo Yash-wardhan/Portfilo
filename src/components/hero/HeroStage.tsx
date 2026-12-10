@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AutoGlyph } from "@/components/ui/AutoGlyph";
 import { honk, onHonk } from "@/lib/horn";
+import { onBoardingLeaving } from "@/lib/scene-store";
 import type { HeroAutoState } from "./hero-auto-scene";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -92,7 +93,7 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // The 3D auto, its own chunk.
+  // The 3D auto, its own chunk — mounted once the opening curtain starts lifting so it doesn't compete with initial load.
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let cancelled = false;
@@ -105,17 +106,24 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
         return false;
       }
     })();
-    (gl ? import("./hero-auto-scene") : Promise.reject(new Error("No WebGL")))
-      .then((m) => {
-        if (cancelled || !stage.current) return;
-        dispose = m.mountHeroAuto(stage.current, scene.current);
-        setThree("on");
-      })
-      .catch(() => {
-        if (!cancelled) setThree("off");
-      });
+    if (!gl) {
+      setThree("off");
+      return;
+    }
+    const off = onBoardingLeaving(() => {
+      import("./hero-auto-scene")
+        .then((m) => {
+          if (cancelled || !stage.current) return;
+          dispose = m.mountHeroAuto(stage.current, scene.current);
+          setThree("on");
+        })
+        .catch(() => {
+          if (!cancelled) setThree("off");
+        });
+    });
     return () => {
       cancelled = true;
+      off();
       dispose?.();
     };
   }, []);
@@ -135,20 +143,20 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
       <div className="sticky top-0 h-svh overflow-hidden">
         <div ref={backdrop} aria-hidden className="hero-backdrop absolute inset-0" />
 
-        <div className="shell relative grid h-full grid-rows-[minmax(0,40svh)_auto] content-center items-center gap-4 pt-20 md:grid-cols-[1.05fr_1fr] md:grid-rows-1 md:gap-8 md:pt-16">
+        <div className="shell relative grid h-full grid-rows-[auto_auto] content-center items-center gap-2 pb-16 pt-16 sm:gap-4 sm:pt-20 md:grid-cols-[1.05fr_1fr] md:grid-rows-1 md:gap-8 md:pb-0 md:pt-16">
           <div ref={intro} className="relative z-10 row-start-2 md:row-start-1">
             {children}
           </div>
 
           <div
             ref={autoBox}
-            className="hero-auto relative row-start-1 h-full min-h-[240px] md:h-[min(78svh,44rem)]"
+            className="hero-auto relative row-start-1 h-[24svh] min-h-[145px] sm:h-[32svh] md:h-[min(78svh,44rem)] md:min-h-[240px]"
             style={{ ["--hero-shift" as string]: 0 }}
           >
             <div ref={stage} aria-hidden className="absolute inset-0">
               {three === "off" && (
                 <div className="flex h-full items-center justify-center">
-                  <AutoGlyph className="h-32 w-48" />
+                  <AutoGlyph className="h-28 w-40 sm:h-32 sm:w-48" />
                 </div>
               )}
             </div>
@@ -160,7 +168,7 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => honk(true)}
-              className="hero-honk absolute bottom-[6%] left-1/2 -translate-x-1/2 rounded-full bg-paper px-4 py-2 font-mono text-[0.66rem] uppercase tracking-[0.16em] text-ink shadow-[0_12px_30px_-14px_rgb(31_28_25/0.9)] transition-colors hover:bg-accent"
+              className="hero-honk absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-paper px-3 py-1.5 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-ink shadow-[0_12px_30px_-14px_rgb(31_28_25/0.9)] transition-colors hover:bg-accent sm:bottom-[6%] sm:px-4 sm:py-2 sm:text-[0.66rem] sm:tracking-[0.16em]"
             >
               📯 Honk the horn
             </button>
@@ -179,7 +187,7 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
             <span className="block text-[clamp(3rem,11vw,9rem)] font-medium uppercase tracking-[-0.03em]">Autowala</span>
             <span className="block font-serif text-[clamp(3.4rem,12vw,10rem)] italic text-accent">Dev</span>
           </p>
-          <p className="mt-6 font-serif text-2xl italic text-silver md:text-4xl">Chalo! Let&apos;s go — the Patna → Pune journey</p>
+          <p className="mt-6 font-serif text-xl italic text-silver sm:text-2xl md:text-4xl">Chalo! Let&apos;s go — the Patna → Pune journey</p>
           <div className="mt-10 w-[min(36rem,84vw)]">
             <div className="relative h-[3px] rounded-full bg-paper/15">
               <span ref={fill} className="absolute inset-0 origin-left rounded-full bg-accent" style={{ transform: "scaleX(0)" }} />
@@ -189,7 +197,7 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
               <span className="absolute -left-1 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-paper bg-ink" />
               <span className="absolute -right-1 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-paper bg-accent" />
             </div>
-            <div className="mt-4 flex justify-between font-mono text-[0.66rem] uppercase tracking-[0.18em] text-mute">
+            <div className="mt-4 flex justify-between gap-2 font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:text-[0.66rem] sm:tracking-[0.18em]">
               <span>Patna · Bihar Museum</span>
               <span>1,389 km</span>
               <span>Pune · Durga Tekdi</span>

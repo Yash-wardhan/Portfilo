@@ -37,10 +37,11 @@ export function CanvasMount() {
   }, []);
 
   // Map tiles and ride data are kept on the device between visits (public/map-sw.js).
-  // Production only: in development a cache-first worker would hide edits to /map files.
+  // In development only the tiles: caching /map files would hide edits to them.
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/map-sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    const url = process.env.NODE_ENV === "production" ? "/map-sw.js" : "/map-sw.js?tiles-only";
+    navigator.serviceWorker.register(url).catch(() => {});
   }, []);
 
   useEffect(() => {

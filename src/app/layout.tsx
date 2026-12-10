@@ -19,13 +19,15 @@ export const viewport: Viewport = { themeColor: "#f6f1e6", colorScheme: "light" 
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} antialiased`}>
+    // Browser extensions (ColorZilla, Grammarly, password managers…) add attributes to
+    // <html> and <body> before React hydrates; don't report those as mismatches.
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} antialiased`} suppressHydrationWarning>
       <head>
         {/* The map's tile servers: open the connections while the page is still loading. */}
         <link rel="preconnect" href="https://server.arcgisonline.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="anonymous" />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {/* Without JavaScript, reveal animations never run: show content as-is. */}
         <noscript>
           <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>

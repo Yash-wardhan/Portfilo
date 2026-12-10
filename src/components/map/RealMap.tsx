@@ -12,6 +12,7 @@ import {
   type GeoJSONSource,
   type LayerSpecification,
   type StyleSpecification,
+  type VectorTileSource,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as THREE from "three";
@@ -35,6 +36,7 @@ import {
   type RideData,
   type Seg,
 } from "./ride";
+import { createPrefetcher, tilesFor, type TileTemplates } from "./tile-prefetch";
 
 /**
  * The ride on the real map: satellite imagery and OpenStreetMap buildings in
@@ -52,6 +54,9 @@ import {
 setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 const ACCENT = "#d8643c";
+const SATELLITE_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+/** Bump with VERSION in public/map-sw.js: a new cache means the ride has to be fetched again. */
+const MAP_CACHE_VERSION = "v1";
 /** Education: D. Y. Patil, Akurdi. */
 const COLLEGE_STOP = 7;
 const EMPTY: GeoJSON.FeatureCollection = {
@@ -81,9 +86,7 @@ function style(lowPower: boolean): StyleSpecification {
     sources: {
       satellite: {
         type: "raster",
-        tiles: [
-          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        ],
+        tiles: [SATELLITE_TILES],
         tileSize: 256,
         maxzoom: 19,
       },
@@ -724,41 +727,60 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
         map.once("idle", finish);
       });
 
-    /**
-     * Behind the opening screen, fly the camera through the whole ride (every stop,
-     * the snack breaks, the flight and points along each drive), waiting at each view
-     * until its imagery and buildings have loaded. They then sit in memory and in the
-     * browser's cache, so scrolling the ride never waits on the network. Progress goes
-     * to the opening screen's 0 to 100 counter.
-     */
-    const warmUp = async (r: Ride) => {
-      type Shot = { i: number; d: number; j: number; u: number };
-      const shots: Shot[] = [];
+    type Shot = { i: number; d: number; j: number; u: number };
+    /** Views along the ride: every stop, the snack breaks, the flight and points along each drive. */
+    const planShots = (r: Ride) => {
+      const out: Shot[] = [];
       r.legs.forEach((leg, i) => {
-        shots.push({ i, d: 0, j: 0, u: 0 }); // parked at stop i
+        out.push({ i, d: 0, j: 0, u: 0 }); // parked at stop i
         leg.segs.forEach((seg, j) => {
           // About one view per 3 km of road; one for a snack break or the flight.
-          const n =
-            seg.mode === "drive"
-              ? Math.min(4, Math.max(1, Math.round(seg.length / 3000)))
-              : 1;
-          for (let k = 1; k <= n; k++) shots.push({ i, d: 0.5, j, u: k / (n + 1) });
+          const n = seg.mode === "drive" ? Math.min(4, Math.max(1, Math.round(seg.length / 3000))) : 1;
+          for (let k = 1; k <= n; k++) out.push({ i, d: 0.5, j, u: k / (n + 1) });
         });
       });
       const lastLeg = r.legs.length - 1;
-      shots.push({ i: lastLeg, d: 1, j: r.legs[lastLeg].segs.length - 1, u: 1 }); // the last stop
-      const total = shots.length + 1; // + the final view back at the reader's place
+      out.push({ i: lastLeg, d: 1, j: r.legs[lastLeg].segs.length - 1, u: 1 }); // the last stop
+      return out;
+    };
+    const shotView = (r: Ride, { i, d, j, u }: Shot) => {
+      const seg = r.legs[i].segs[j];
+      const { p, heading } = along(seg, u * seg.length);
+      return view(i, d, seg, u, p, heading, seg.mode === "break" ? 1 : 0);
+    };
+
+    /** The whole ride's tiles were fetched into the map cache on this device before. */
+    const WARM_KEY = `ride-warm:${MAP_CACHE_VERSION}:${realPlaces.length}`;
+    const warmBefore = () => {
+      try {
+        return !!navigator.serviceWorker?.controller && localStorage.getItem(WARM_KEY) === "1";
+      } catch {
+        return false;
+      }
+    };
+
+    /**
+     * Behind the opening screen, fly the camera through the first leg of the ride,
+     * waiting at each view until its imagery and buildings have loaded, so the
+     * first scroll never waits on the network. The rest of the ride is fetched in
+     * the background afterwards (startPrefetch). On a repeat visit everything is
+     * already on disk, so only the opening view is waited for. Progress goes to the
+     * opening screen's 0 to 100 counter.
+     */
+    const warmUp = async (shots: Shot[]) => {
+      if (!ride) return;
+      const r = ride;
+      const fore = warmBefore() ? [] : shots.filter((s) => s.i === 0).slice(0, 5);
+      const total = fore.length + 1; // + the final view back at the reader's place
       const wait = lowPower ? 5000 : 4000; // never stall on one slow view
 
       warming = true;
       try {
-        for (let k = 0; k < shots.length; k++) {
+        for (let k = 0; k < fore.length; k++) {
           if (disposed || sceneStore.loadSkipped) break;
-          const { i, d, j, u } = shots[k];
-          const seg = r.legs[i].segs[j];
-          const { p, heading } = along(seg, u * seg.length);
-          sceneStore.loadLabel = realPlaces[d < 0.5 ? i : i + 1].name;
-          map.jumpTo(view(i, d, seg, u, p, heading, seg.mode === "break" ? 1 : 0));
+          const shot = fore[k];
+          sceneStore.loadLabel = realPlaces[shot.d < 0.5 ? shot.i : shot.i + 1].name;
+          map.jumpTo(shotView(r, shot));
           await settle(wait);
           sceneStore.loadProgress = (k + 1) / total;
         }
@@ -771,6 +793,44 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       cam.ready = false;
       startLoop();
       await settle(wait);
+    };
+
+    /**
+     * After the opening screen: fetch the tiles of the legs just ahead of the reader,
+     * a few at a time, and keep ahead as they scroll. Skipped when the visitor asked
+     * to save data, or when it has all been fetched on this device before.
+     */
+    let prefetch: ReturnType<typeof createPrefetcher> | null = null;
+    let tilesByLeg: string[][] = [];
+    let queuedLeg = -1;
+    const prefetchAhead = (leg: number) => {
+      if (!prefetch) return;
+      const upTo = Math.min(tilesByLeg.length - 1, leg + (lowPower ? 1 : 2));
+      while (queuedLeg < upTo) prefetch.want(tilesByLeg[++queuedLeg]);
+    };
+    const startPrefetch = (r: Ride, shots: Shot[]) => {
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      if (disposed || conn?.saveData || warmBefore()) return;
+      const omt = map.getSource("omt") as VectorTileSource | undefined;
+      const templates: TileTemplates = {
+        raster: SATELLITE_TILES,
+        rasterMax: 19,
+        vector: omt?.tiles?.[0] ?? null,
+        vectorMax: omt?.maxzoom ?? 14,
+      };
+      tilesByLeg = r.legs.map(() => []);
+      for (const shot of shots) tilesByLeg[shot.i].push(...tilesFor(shotView(r, shot), templates));
+      prefetch = createPrefetcher({
+        concurrency: lowPower ? 2 : 4,
+        onDrained: () => {
+          // Everything queued and fetched without a failure: next visit can skip the warm-up.
+          if (queuedLeg < tilesByLeg.length - 1 || !prefetch || prefetch.failed > 0) return;
+          try {
+            localStorage.setItem(WARM_KEY, "1");
+          } catch {}
+        },
+      });
+      prefetchAhead(locate(r, sceneStore.trip).i);
     };
 
     /**
@@ -798,6 +858,7 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       cam.trip += (sceneStore.trip - cam.trip) * k;
       const trip = cam.trip;
       const { i, d, j, u, seg, s } = locate(ride, trip);
+      prefetchAhead(i);
       const { p, heading } = along(seg, s);
       const fly = seg.mode === "fly";
 
@@ -929,6 +990,7 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
       map.triggerRepaint();
     };
 
+    let shots: Shot[] = [];
     map.on("load", () => {
       rideData
         .then((data) => {
@@ -965,7 +1027,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           );
           chat.marker.addTo(map);
           setActivePin();
-          return warmUp(ride);
+          shots = planShots(ride);
+          return warmUp(shots);
         })
         .catch((e) => console.error("ride failed to load", e))
         // Show the map once the whole ride is loaded (or as far as it got, if skipped or failed).
@@ -973,6 +1036,9 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           if (disposed) return;
           sceneStore.loadProgress = 1;
           onReady();
+          // Once the opening screen has gone, fetch the rest of the ride in the background.
+          const r = ride;
+          if (r) window.setTimeout(() => startPrefetch(r, shots), 2500);
         });
     });
     // Imagery or building tiles that fail just leave a gap; never break the page over it.
@@ -989,6 +1055,7 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
 
     return () => {
       disposed = true;
+      prefetch?.dispose();
       cancelAnimationFrame(raf);
       unsubscribe();
       unframe();

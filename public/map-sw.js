@@ -1,7 +1,8 @@
 /**
  * Map cache. Keeps satellite imagery, building tiles and the ride data on the
  * device, so a second visit (or scrolling back) draws from disk instead of the
- * network. Registered from src/components/layout/CanvasMount.tsx in production.
+ * network. Registered from src/components/layout/CanvasMount.tsx; in development
+ * with ?tiles-only, so edits to /map files show on reload.
  *
  *   tiles      cache first: a tile at a given z/x/y never changes in practice
  *   tilejson   network first: it names the current OpenFreeMap tileset version
@@ -10,7 +11,9 @@
 const VERSION = "v1";
 const TILES = `map-tiles-${VERSION}`;
 const DATA = `map-data-${VERSION}`;
-const MAX_TILES = 2500;
+/** Enough for the whole Patna → Pune ride at the zooms it is seen at (roughly 100 MB). */
+const MAX_TILES = 4500;
+const TILES_ONLY = new URL(self.location.href).searchParams.has("tiles-only");
 
 const isImagery = (u) =>
   u.hostname === "server.arcgisonline.com" && u.pathname.includes("/World_Imagery/MapServer/tile/");
@@ -40,7 +43,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (isImagery(url) || isVectorTile(url)) event.respondWith(cacheFirst(req, event));
   else if (isTileJson(url)) event.respondWith(networkFirst(req));
-  else if (isOwnData(url)) event.respondWith(staleWhileRevalidate(req, event));
+  else if (isOwnData(url) && !TILES_ONLY) event.respondWith(staleWhileRevalidate(req, event));
 });
 
 /** Only keep real, complete answers: never an error page or an opaque response. */

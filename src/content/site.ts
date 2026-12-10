@@ -9,18 +9,17 @@
 
 export const profile = {
   name: "Yash Wardhan",
-  role: ["Full-Stack Software Engineer", "AI Engineer"],
+  role: ["Full-Stack Software Engineer", "Backend & AI Systems"],
   tagline: "Building scalable applications and intelligent software systems.",
   experienceLine: "Nearly 2 years of professional development experience.",
   closingLine: "Building software. Engineering intelligence.",
   email: "yashwdan@gmail.com",
   github: { label: "github.com/Yash-wardhan", url: "https://github.com/Yash-wardhan" },
   portfolio: { label: "yashwadan.vercel.app", url: "https://yashwdan.vercel.app" },
-  /** Add the verified profile URL to show LinkedIn in Contact and Closing. */
-  linkedin: null as string | null,
-  location: "India",
+  linkedin: "https://www.linkedin.com/in/yashwdan/" as string | null,
+  location: "Pune, Maharashtra, India",
   availability: "Open to Remote Opportunities",
-  /** Place the PDF at public/resume.pdf. */
+  /** public/resume.pdf, a copy of src/resume/Yash Wardhan - CV.pdf. */
   resumeUrl: "/resume.pdf",
 };
 
@@ -92,46 +91,45 @@ export type Role = {
   stack: string[];
 };
 
+// From the resume (src/resume/Yash Wardhan - CV.pdf).
 export const experience: Role[] = [
   {
     company: "Progreva",
     status: "Current",
-    title: "Software Engineer", // CONFIRM: exact title
-    period: "April 2025 - Present", // CONFIRM: start date
+    title: "Associate Software Developer",
+    period: "Apr 2025 - Present",
     location: "Pune",
-    // CONFIRM: drafted from the brief.
     summary:
-      "Full-stack and AI engineering on assessment and performance software.",
+      "Production full-stack and AI work: Django and Node.js services, React and Next.js interfaces, and an AI memory system on PostgreSQL and pgvector.",
     responsibilities: [
-      "Developed and maintained production applications using Python, Django, Node.js, React, Next.js, and PostgreSQL.",
-      "Built and integrated REST APIs and backend services using Python/Django and Node.js for application workflows and business logic",
-      "Built an asynchronous memory-processing pipeline using Redis and parallel workers, decoupling heavy embedding tasks from the main thread and improving API response speed by ~40%",  
-      "Owned the design and implementation of an AI Memory system using PostgreSQL and pgvector for persistent user context, embedding storage, and semantic retrieval.",
-      "Built an asynchronous memory-processing pipeline using Redis as a message broker and parallel workers to process conversation data independently from the main application flow",
-      "Implemented the end-to-end memory workflow: conversation memory extraction → embedding generation vector storage → semantic retrieval",
-      "Collaborated with cross-functional engineers through code reviews, Agile development, debugging, and production feature delivery."
+      "Developed and maintained production applications using Python, Django, Node.js, React, Next.js and PostgreSQL.",
+      "Built and integrated REST APIs and backend services using Python/Django and Node.js for application workflows and business logic.",
+      "Owned the design and implementation of an AI Memory system using PostgreSQL and pgvector for persistent user context, embedding storage and semantic retrieval.",
+      "Implemented the end-to-end memory workflow: conversation memory extraction → embedding generation → vector storage → semantic retrieval.",
+      "Built an asynchronous memory-processing pipeline using Redis as a message broker and parallel workers, processing conversation data independently of the main application flow.",
+      "Implemented API validation, exception handling, logging and debugging across backend services to improve application reliability.",
+      "Collaborated with cross-functional engineers through code reviews, Agile development, debugging and production feature delivery.",
     ],
-    achievements: [],
-    stack: ["Next.js", "React", "TypeScript", "Python", "PostgreSQL", "Redis", "LLMs", "FastAPI","Django","Docker","AWS", "NGINX"],
+    achievements: ["~40% faster API responses by moving heavy embedding work off the main thread onto Redis-backed parallel workers."],
+    stack: ["Python", "Django", "Node.js", "React", "Next.js", "TypeScript", "PostgreSQL", "pgvector", "Redis", "LLMs", "FastAPI", "Docker", "AWS", "NGINX"],
   },
   {
-    company: "Hats Off Digital, Pune ",
+    company: "Hats Off Digital",
     status: "Internship",
-    title: "Intern Software Engineer", // CONFIRM: exact title
-    period: "October 2024 - March 2025", // CONFIRM: start date
+    title: "Full Stack Developer Intern",
+    period: "Oct 2024 - Mar 2025",
     location: "Pune",
-    // CONFIRM: drafted from the brief.
-    summary:
-      "Full-stack on assessment and performance software.",
+    summary: "React and Next.js front ends wired to REST and GraphQL back ends, shipped in 2-week Agile sprints.",
     responsibilities: [
-      "Developed 15+ reusable React.js and Next.js components and integrated REST/GraphQL APIs, reducing frontend feature delivery time across 2-week Agile sprint",
-      "Improved existing React components by optimizing rendering and state management logic, reducing unnecessary re-renders and improving overall UI performance",
-      "Built and integrated backend APIs and GraphQL services to support application workflows and frontend functionality",  
-      "Worked in 2-week Agile sprints, participating in code reviews, debugging, feature development, and incorporating feedback from senior engineers"
+      "Developed reusable React.js and Next.js components and integrated REST/GraphQL APIs, reducing frontend feature delivery time across 2-week Agile sprints.",
+      "Built and integrated backend APIs and GraphQL services to support application workflows and frontend functionality.",
+      "Implemented request validation, API validation, exception handling, structured error handling and application logging to improve backend reliability and troubleshooting.",
+      "Developed reusable React components and integrated frontend interfaces with backend services.",
+      "Worked in 2-week Agile sprints, participating in code reviews, debugging and feature development, and incorporating feedback from senior engineers.",
     ],
-    achievements: [],
-    stack: ["Next.js", "React", "TypeScript", "Node","JavaScript","CSS"],
-  }
+    achievements: ["15+ reusable React.js and Next.js components shipped."],
+    stack: ["React", "Next.js", "TypeScript", "JavaScript", "Node.js", "GraphQL", "REST APIs", "CSS"],
+  },
 ];
 
 export const skills = [
@@ -139,19 +137,19 @@ export const skills = [
     id: "frontend",
     title: "Frontend Engineering",
     note: "Typed, component-driven interfaces.",
-    items: ["React", "Next.js", "JavaScript", "TypeScript", "Tailwind CSS"],
+    items: ["React", "Next.js", "JavaScript", "TypeScript", "Tailwind CSS", "shadcn/ui", "Zustand", "HTML", "CSS"],
   },
   {
     id: "backend",
     title: "Backend Engineering",
     note: "Services and API contracts.",
-    items: ["Python", "Django", "FastAPI", "Node.js", "REST APIs", "GraphQL"],
+    items: ["Python", "Django", "Django REST Framework", "FastAPI", "Node.js", "Express.js", "REST APIs", "GraphQL"],
   },
   {
     id: "infra",
     title: "Infrastructure",
     note: "Storage, caching and deployment.",
-    items: ["PostgreSQL", "MySQL", "Redis", "MongoDB", "Docker", "AWS"],
+    items: ["PostgreSQL", "MySQL", "pgvector", "Redis", "MongoDB", "Docker", "AWS", "Git", "Postman"],
   },
   {
     id: "ai",
@@ -159,12 +157,15 @@ export const skills = [
     note: "Retrieval, agents and evaluation.",
     items: [
       "LLMs",
+      "OpenAI API",
       "LangChain",
       "LangGraph",
       "RAG",
       "Embeddings",
       "Vector databases",
       "pgvector",
+      "Semantic retrieval",
+      "AI memory",
       "Tool calling",
       "AI agents",
     ],
@@ -281,22 +282,23 @@ export const projects: Project[] = [
   },
   {
     id: "hindi-voice",
-    name: "Hindi Voice Assistant",
-    kind: "Voice AI API: audio in, voice out",
+    name: "AI Voice Agent",
+    kind: "Customer calls, answered in Hindi and Hinglish",
     frame: "phone",
     screenshot: null,
     overview:
-      "A Hindi-aware voice assistant back end. Speak in Hindi, Hinglish or English and get a spoken reply, with intent detection and conversation memory.",
+      "A voice agent for customer call handling. It listens in real time, works out what the caller needs and answers in the same local Hindi or Hinglish style, without translating the conversation into English.",
     architecture: [
       "Pipeline: audio upload → Whisper speech-to-text → GPT-4o-mini intent and reply → OpenAI text-to-speech → base64 audio response.",
-      "FastAPI app with versioned routers for voice chat, text chat, sessions and health probes.",
+      "FastAPI app with versioned routers for voice chat, text chat, sessions and health probes; Pydantic validates every request.",
       "In-memory session history with a TTL; JWT bearer auth on every endpoint.",
     ],
     challenges: [
       "Understanding code-mixed speech and slang (yaar, bindaas, kya scene hai) across eleven intents, from greetings to emergencies.",
+      "Replying in the caller's own register, Hindi or Hinglish, instead of falling back to English.",
       "Keeping three model hops fast enough for a natural conversational turn.",
     ],
-    stack: ["Python", "FastAPI", "Whisper", "GPT-4o-mini", "OpenAI TTS", "JWT"],
+    stack: ["Python", "FastAPI", "Pydantic", "OpenAI", "Whisper", "GPT-4o-mini", "OpenAI TTS", "JWT"],
     repo: `${GH}/LLM_hindi_Voice`,
     live: null,
   },
@@ -341,6 +343,28 @@ export const projects: Project[] = [
     stack: ["Next.js", "TypeScript", "MongoDB", "Mongoose", "JWT", "Nodemailer", "Tailwind CSS"],
     repo: `${GH}/All-AI-IN-ONE`,
     live: "https://all-ai-in-one.vercel.app",
+  },
+  // From the resume; no public repo or live link yet.
+  {
+    id: "stacklinked",
+    name: "StackLinked",
+    kind: "Developer and student community",
+    frame: "browser",
+    screenshot: null,
+    overview:
+      "A full-stack community platform for developers and students: profiles, posts, comments and community interactions, with roles and moderation.",
+    architecture: [
+      "Django back end on PostgreSQL, with REST APIs for authentication, profiles, posts, comments and community interactions.",
+      "Responsive HTML, CSS and JavaScript front end wired to the Django APIs.",
+      "Role-based access and content moderation for managing community activity.",
+    ],
+    challenges: [
+      "Optimising PostgreSQL queries and relationships for performance and data consistency as the community grows.",
+      "Moderation that keeps the community useful without getting in the way of posting.",
+    ],
+    stack: ["Python", "Django", "PostgreSQL", "REST APIs", "JavaScript", "HTML", "CSS"],
+    repo: null,
+    live: null,
   },
 ];
 
@@ -461,8 +485,8 @@ export const education: Education[] = [
   {
     kind: "Degree",
     title: "Master of Computer Applications (MCA)",
-    org: "D.Y. Patil Institute of Computer Application, Pune",
-    period: null, // CONFIRM
+    org: "D.Y. Patil Institute of Computer Applications, Pune",
+    period: "2023 · SGPA 8.3 · Savitribai Phule Pune University",
     credential: null,
     place: "Akurdi, Pune",
     story: "I graduated with a focus on software engineering and AI, building projects that span from full-stack applications to AI-powered systems.",
@@ -470,8 +494,22 @@ export const education: Education[] = [
   {
     kind: "Certification",
     title: "Agentic AI with LangChain and LangGraph",
-    org: "coursera", 
-    period: "June", 
-    credential: "https://coursera.org/certificates/agentic-ai-with-langchain-and-langgraph", 
+    org: "Coursera (IBM)",
+    period: "June",
+    credential: "https://coursera.org/certificates/agentic-ai-with-langchain-and-langgraph",
+  },
+  {
+    kind: "Certification",
+    title: "AI Agents and Production-Ready AI",
+    org: "Coursera (IBM)",
+    period: null,
+    credential: null,
+  },
+  {
+    kind: "Certification",
+    title: "React and Next.js",
+    org: "Udemy",
+    period: null,
+    credential: null,
   },
 ];

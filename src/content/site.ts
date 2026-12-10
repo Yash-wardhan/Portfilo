@@ -81,7 +81,7 @@ export const about = {
 
 export type Role = {
   company: string;
-  status: "Current" | "Previous";
+  status: "Current" | "Previous" | "Internship";
   title: string | null;
   period: string | null;
   location: string | null;

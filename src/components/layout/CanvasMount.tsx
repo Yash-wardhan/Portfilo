@@ -54,7 +54,14 @@ export function CanvasMount() {
     const apply = () =>
       setMode({ world: resolveWorld(window.location.search), lowPower: small.matches, reducedMotion: motion.matches });
 
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
+    // Start downloading the background's code now; mounting it can wait for an idle moment.
+    if (resolveWorld(window.location.search) === "real") import("../map/RealMap").catch(() => {});
+    else import("../canvas/SceneCanvas").catch(() => {});
+
+    // On a busy phone "idle" can take seconds: mount within 300 ms regardless.
+    const idle = window.requestIdleCallback
+      ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 300 })
+      : (cb: () => void) => window.setTimeout(cb, 50);
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
     const id = idle(apply);
     motion.addEventListener("change", apply);

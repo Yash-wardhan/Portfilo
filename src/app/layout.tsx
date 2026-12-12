@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { preload } from "react-dom";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { profile } from "@/content/site";
 import { GOOGLE_SITE_VERIFICATION, SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SHARE_DESCRIPTION } from "@/lib/seo";
@@ -47,6 +48,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#f6f1e6", colorScheme: "light" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Sent with the server's HTML so the ride and the building tiles' index download
+  // while the page's JavaScript is still loading, not after the map code starts.
+  preload("/map/ride.json", { as: "fetch", crossOrigin: "anonymous" });
+  preload("https://tiles.openfreemap.org/planet", { as: "fetch", crossOrigin: "anonymous" });
   return (
     // Browser extensions (ColorZilla, Grammarly, password managers…) add attributes to
     // <html> and <body> before React hydrates; don't report those as mismatches.

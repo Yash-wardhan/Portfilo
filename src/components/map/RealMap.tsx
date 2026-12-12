@@ -798,9 +798,11 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
     const warmUp = async (shots: Shot[]) => {
       if (!ride) return;
       const r = ride;
-      const fore = warmBefore() ? [] : shots.filter((s) => s.i === 0).slice(0, 5);
+      // Phones open on the first view alone: the fly-through cost them up to half a minute
+      // on mobile data. The legs ahead are fetched in the background instead (startPrefetch).
+      const fore = warmBefore() || lowPower ? [] : shots.filter((s) => s.i === 0).slice(0, 5);
       const total = fore.length + 1; // + the final view back at the reader's place
-      const wait = lowPower ? 5000 : 4000; // never stall on one slow view
+      const wait = lowPower ? 2500 : 4000; // never stall on one slow view
 
       warming = true;
       try {
@@ -1079,7 +1081,8 @@ export default function RealMap({ lowPower, reducedMotion, onReady }: Props) {
           onReady();
           // Once the opening screen has gone, fetch the rest of the ride in the background.
           const r = ride;
-          if (r) window.setTimeout(() => startPrefetch(r, shots), 2500);
+          // Phones skipped the warm-up, so start sooner (it pauses whenever the camera moves).
+          if (r) window.setTimeout(() => startPrefetch(r, shots), lowPower ? 800 : 2500);
         });
     });
     // Imagery or building tiles that fail just leave a gap; never break the page over it.

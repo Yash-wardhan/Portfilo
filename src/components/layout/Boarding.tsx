@@ -31,6 +31,7 @@ export function Boarding() {
   const fill = useRef<HTMLSpanElement>(null);
   const where = useRef<HTMLSpanElement>(null);
   const skip = useRef(false);
+  const line = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -107,6 +108,16 @@ export function Boarding() {
     };
   }, []);
 
+  // "Chalo!": replay the line's pop on the elements already there.
+  useEffect(() => {
+    if (phase !== "go" || !line.current?.animate) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    line.current.animate(
+      [{ opacity: 0, transform: "translateY(-6px) scale(0.94)" }, { opacity: 1, transform: "none" }],
+      { duration: 550, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.25)" },
+    );
+  }, [phase]);
+
   if (phase === "gone") return null;
   const go = phase === "go";
 
@@ -147,8 +158,10 @@ export function Boarding() {
 
         <div className="flex flex-1 items-end px-4 pb-5 sm:px-6 sm:pb-8 md:items-center md:px-8 md:pb-0 lg:px-14">
           <div className="w-full max-w-xl">
-            {/* The driver's offer. */}
-            <div key={phase} className="boarding-line">
+            {/* The driver's offer. Same elements throughout, only the words change (see the
+                phase effect above): new big text at the end would count as the page's Largest
+                Contentful Paint, and push it out to when the map finished loading. */}
+            <div ref={line} className="boarding-line">
               <p className="font-mono text-[0.58rem] uppercase tracking-[0.18em] text-paper/60 sm:text-[0.64rem]">Dev bhaiya · Auto-wala developer</p>
               <p className="mt-2 font-serif text-[clamp(2rem,6vw,4.6rem)] italic leading-[0.98] tracking-[-0.01em] sm:mt-3">
                 {go ? "Chalo! Baithiye, bhaiya." : "Bhaiya, litti chokha khaane chaloge?"}

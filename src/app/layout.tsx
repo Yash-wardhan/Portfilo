@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { profile } from "@/content/site";
 import { GOOGLE_SITE_VERIFICATION, SEO_DESCRIPTION, SEO_KEYWORDS, SEO_TITLE, SHARE_DESCRIPTION } from "@/lib/seo";
@@ -67,6 +69,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
         </noscript>
         {children}
+        {/* Vercel Web Analytics (visits) and Speed Insights (real visitors' load times). Both
+            load their small script after the page and send nothing in development. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

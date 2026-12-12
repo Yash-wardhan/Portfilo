@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  experimental: {
+    // The site's CSS (~16 KB, Tailwind) arrives inside the HTML instead of as a second,
+    // render-blocking request: first paint no longer waits on a round trip. Production only.
+    inlineCss: true,
+  },
   partialPrefetching: true,
   async headers() {
     // Not content-hashed, so not immutable: a day fresh, then served stale while it revalidates.

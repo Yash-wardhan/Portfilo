@@ -51,7 +51,10 @@ export function Hero() {
           <ButtonLink href="#about" variant="primary">
             Start the ride <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
           </ButtonLink>
-          <ButtonLink href="#projects">Skip to projects</ButtonLink>
+          {/* Phones: the menu already jumps to any stop; two buttons keep the first screen calm. */}
+          <ButtonLink href="#projects" className="max-sm:hidden">
+            Skip to projects
+          </ButtonLink>
           <ButtonLink href={profile.resumeUrl} download variant="ghost">
             <ArrowDownToLine size={16} strokeWidth={1.75} aria-hidden /> Resume
           </ButtonLink>

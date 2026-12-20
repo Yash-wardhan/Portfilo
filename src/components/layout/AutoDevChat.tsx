@@ -35,9 +35,12 @@ export function AutoDevChat() {
   const hover = useRef(false);
   const list = useRef<HTMLOListElement>(null);
   const reduced = useRef(false);
+  const phone = useRef(false);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    phone.current = window.matchMedia("(max-width: 767px)").matches;
     return onBoarded(() => setBoarded(true));
   }, []);
   useEffect(() => onHonk(() => setShake((n) => n + 1)), []);
@@ -52,7 +55,9 @@ export function AutoDevChat() {
       seen.current.add(id);
       setMsgs((m) => [...m, { ...msg, id: Date.now(), n: active }].slice(-6));
       setShown(0);
-      setOpen(true);
+      // Phones: never pop open over the card being read; the chip gets an unread badge instead.
+      if (phone.current) setUnread((n) => n + 1);
+      else setOpen(true);
       setPhase("horn");
       honk();
     }, 500);
@@ -190,23 +195,33 @@ export function AutoDevChat() {
           </ol>
         </div>
       ) : (
-        <div className="autodev-panel pointer-events-auto flex items-center gap-1 rounded-full py-1 pl-1 pr-1.5">
+        <div className="autodev-panel pointer-events-auto flex items-center gap-1 rounded-full p-1 md:py-1 md:pl-1 md:pr-1.5">
           <button
             type="button"
-            onClick={() => setOpen(true)}
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-3 text-left"
+            onClick={() => {
+              setUnread(0);
+              setOpen(true);
+            }}
+            aria-label={`AutoDev AI: ${unread > 0 ? `${unread} new` : msgs.length} message${(unread || msgs.length) > 1 ? "s" : ""}, tap to read`}
+            className="relative flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-left md:py-0.5 md:pl-0.5 md:pr-3"
           >
-            <span key={shake} aria-hidden className="autodev-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-auto">
+            <span key={shake} aria-hidden className="autodev-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-auto text-lg md:h-8 md:w-8 md:text-base">
               🛺
             </span>
-            <span className="min-w-0 leading-tight">
+            {unread > 0 && (
+              <span key={unread} aria-hidden className="autodev-badge absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#fbf8f1] bg-accent px-1 font-mono text-[0.6rem] font-semibold text-ink md:hidden">
+                {unread}
+              </span>
+            )}
+            {/* Phones: just the avatar, so it never covers the card. */}
+            <span className="hidden min-w-0 leading-tight md:block">
               <span className="block text-[0.8rem] font-medium text-paper">AutoDev AI</span>
               <span className="block truncate font-mono text-[0.55rem] uppercase tracking-[0.16em] text-mute">
                 {msgs.length} message{msgs.length > 1 ? "s" : ""} · tap to read
               </span>
             </span>
           </button>
-          {soundBtn}
+          <span className="hidden md:flex">{soundBtn}</span>
         </div>
       )}
     </aside>

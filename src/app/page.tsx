@@ -5,6 +5,7 @@ import { AutoDevChat } from "@/components/layout/AutoDevChat";
 import { Boarding } from "@/components/layout/Boarding";
 import { Header } from "@/components/layout/Header";
 import { ScrollController } from "@/components/layout/ScrollController";
+import { ScrollCue } from "@/components/layout/ScrollCue";
 import { Providers } from "@/components/ui/Providers";
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
@@ -38,6 +39,7 @@ export default function Home() {
       <ChapterNav />
       <RideHud />
       <AutoDevChat />
+      <ScrollCue />
       <main id="main" className="relative z-10">
         <Hero />
         <About />

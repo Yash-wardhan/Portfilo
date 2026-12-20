@@ -63,7 +63,8 @@ export function HeroThemePicker() {
   const current = THEMES.find((t) => t.id === theme)!;
 
   return (
-    <div ref={root} className="mt-4 flex items-center gap-3 sm:mt-6">
+    // Hidden on phones: the bottom of the hero belongs to the scroll cue there. The saved theme still applies.
+    <div ref={root} className="mt-4 hidden items-center gap-3 sm:mt-6 sm:flex">
       <span className="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-mute sm:text-[0.6rem] sm:tracking-[0.18em]">
         Paint the auto · <span className="text-paper">{current.name}</span>
       </span>

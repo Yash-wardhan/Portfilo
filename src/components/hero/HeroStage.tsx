@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { AutoGlyph } from "@/components/ui/AutoGlyph";
 import { honk, onHonk } from "@/lib/horn";
-import { onBoardingLeaving } from "@/lib/scene-store";
+import { onBoarded, onBoardingLeaving } from "@/lib/scene-store";
 import type { HeroAutoState } from "./hero-auto-scene";
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -38,6 +39,14 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     let raf = 0;
     let honked = false;
+    let scrolled = false;
+    // Nobody has scrolled a few seconds after the opening screen went: make the cue bounce for attention.
+    let nudge = 0;
+    const offBoarded = onBoarded(() => {
+      nudge = window.setTimeout(() => {
+        if (!scrolled && cue.current) cue.current.dataset.nudge = "true";
+      }, 2500);
+    });
     const update = () => {
       raf = 0;
       const el = wrap.current;
@@ -54,7 +63,16 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
         intro.current.style.transform = `translate3d(${-out * 14}vw,0,0)`;
         intro.current.style.pointerEvents = out > 0.5 ? "none" : "";
       }
-      if (cue.current) cue.current.style.opacity = String(1 - smooth(0, 0.08, p));
+      if (cue.current) {
+        const fade = smooth(0, 0.08, p);
+        cue.current.style.opacity = String(1 - fade);
+        cue.current.style.pointerEvents = fade > 0.5 ? "none" : "";
+        // Once they've scrolled, they know: stop nudging.
+        if (p > 0.01) {
+          scrolled = true;
+          cue.current.dataset.nudge = "false";
+        }
+      }
       // Centre the auto as it turns to face you, then let the 3D take it towards the camera.
       if (autoBox.current) {
         const c = smooth(0.05, 0.35, p);
@@ -87,6 +105,8 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(nudge);
+      offBoarded();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       delete root.dataset.hero;
@@ -205,11 +225,19 @@ export function HeroStage({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div ref={cue} aria-hidden className="absolute bottom-20 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex">
-          <span className="font-mono text-[0.6rem] uppercase tracking-[0.2em] text-mute">Scroll to start the ride</span>
-          <span className="relative h-10 w-px overflow-hidden bg-paper/15">
-            <span className="absolute inset-0 bg-accent motion-safe:animate-[scroll-cue_1.6s_ease-in-out_infinite]" />
-          </span>
+        {/* The "scroll down" cue: one bold chip on every screen, and a button too — tap it and the ride starts. */}
+        <div ref={cue} data-nudge="false" className="hero-cue absolute bottom-12 left-1/2 z-30 -translate-x-1/2 md:bottom-24">
+          <button
+            type="button"
+            onClick={() => window.scrollBy({ top: window.innerHeight * 0.9, behavior: "smooth" })}
+            className="hero-cue-chip flex items-center gap-2.5 whitespace-nowrap rounded-full bg-accent py-2 pl-2 pr-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-ink shadow-[0_14px_34px_-12px_rgb(0_0_0/0.85)] md:py-2.5 md:pl-2.5 md:pr-5 md:text-[0.72rem]"
+          >
+            <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-ink/15 md:h-8 md:w-8">
+              <ChevronDown size={17} strokeWidth={2.5} className="motion-safe:animate-[cue-bob_1.2s_ease-in-out_infinite]" />
+            </span>
+            <span className="md:hidden">Swipe up to start the ride</span>
+            <span className="hidden md:inline">Scroll down to start the ride</span>
+          </button>
         </div>
       </div>
     </div>

@@ -938,6 +938,98 @@ html[data-hero="on"] .hero-hide {
   visibility: hidden;
   pointer-events: none;
 }
+/* Phones: the route bar also waits, so the hero's "scroll" cue has the bottom of the screen to itself. */
+.route-bar {
+  transition:
+    opacity 0.4s ease,
+    visibility 0.4s;
+}
+@media (max-width: 767px) {
+  html[data-hero="on"] .route-bar {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* "Keep scrolling" pill on the open road between stops. */
+.scroll-cue {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.scroll-cue[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+@keyframes cue-bob {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+/* The hero's "scroll down" chip; data-nudge="true" when the reader hasn't scrolled yet. */
+.hero-cue {
+  animation: hud-pop 0.5s 0.4s both;
+}
+.hero-cue-chip {
+  position: relative;
+  transition: transform 0.2s;
+}
+.hero-cue-chip:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+.hero-cue-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgb(242 193 74 / 0.7);
+}
+.hero-cue[data-nudge="true"] .hero-cue-chip {
+  animation: cue-nudge 1.6s ease-in-out infinite;
+}
+.hero-cue[data-nudge="true"] .hero-cue-chip::after {
+  animation: cue-ring 1.6s ease-out infinite;
+}
+@keyframes cue-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(-10px);
+  }
+  40% {
+    transform: translateY(2px);
+  }
+}
+@keyframes cue-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(242 193 74 / 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgb(242 193 74 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cue,
+  .hero-cue[data-nudge="true"] .hero-cue-chip,
+  .hero-cue[data-nudge="true"] .hero-cue-chip::after {
+    animation: none !important;
+  }
+}
+/* An unread AutoDev message, on the folded chip. */
+.autodev-badge {
+  animation: hud-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .hero-peep,

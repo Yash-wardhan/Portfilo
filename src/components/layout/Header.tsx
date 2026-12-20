@@ -81,13 +81,14 @@ export function Header() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <div className="flex items-start justify-between gap-2.5 px-3 pt-3 sm:gap-4 sm:px-4 sm:pt-4 md:px-8 md:pt-5">
-        <a href="#hero" className="pill pointer-events-auto flex min-w-0 max-w-full flex-col rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2" aria-label={`${profile.name}, back to the start`}>
+        <a href="#hero" className="pill pointer-events-auto flex min-h-11 min-w-0 max-w-full flex-col justify-center rounded-full px-4 py-1.5 sm:rounded-2xl sm:py-2" aria-label={`${profile.name}, back to the start`}>
           <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-none">
             <span className="text-xs font-medium uppercase tracking-[0.14em] sm:text-sm">{first}</span>
             <span className="font-serif text-lg italic sm:text-xl">{rest.join(" ")}</span>
             <span className="font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:ml-1 sm:text-[0.6rem] sm:tracking-[0.16em]">/ {ride.stops[active]?.area ?? "Patna"}</span>
           </span>
-          <span className="mt-1 truncate font-mono text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:text-[0.6rem] sm:tracking-[0.16em]">
+          {/* Phones: the route bar at the bottom already says which stop you're at. */}
+          <span className="mt-1 hidden truncate font-mono sm:block text-[0.56rem] uppercase tracking-[0.14em] text-mute sm:text-[0.6rem] sm:tracking-[0.16em]">
             <span ref={clock}>06:10 AM · Sunrise</span> · Stop {String(active).padStart(2, "0")}/09
           </span>
         </a>
